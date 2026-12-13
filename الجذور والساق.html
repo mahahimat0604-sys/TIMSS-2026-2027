@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>المختبر الافتراضي: عالم النباتات</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: Tahoma, Arial, sans-serif; color: #e8f4f2; min-height: 100vh; padding: 20px;
+    background-color: #050708;
+    background-image:
+      linear-gradient(rgba(0,255,200,0.05) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,255,200,0.05) 1px, transparent 1px),
+      radial-gradient(ellipse at center, #0d1a1c 0%, #000 75%);
+    background-size: 40px 40px, 40px 40px, 100% 100%;
+  }
+  .container { max-width: 1000px; margin: 0 auto; }
+  h1 { color: #5ff5d8; text-align: center; margin-bottom: 4px; }
+  .subtitle { text-align: center; color: #8fb3ae; margin-top: 0; }
+  h2 { color: #5ff5d8; border-bottom: 1px solid #1f4a45; padding-bottom: 6px; }
+  .card { background: rgba(8,16,18,0.92); border: 1px solid #1f4a45; border-radius: 12px; padding: 18px; margin-bottom: 20px; }
+  .lab { display: grid; grid-template-columns: 180px 1fr; gap: 14px; }
+  @media (max-width: 720px) { .lab { grid-template-columns: 1fr; } }
+
+  /* الجانب: المواد */
+  .side { background: #0a1517; border: 1px solid #2d6b65; border-radius: 10px; padding: 10px; }
+  .side h3 { margin: 0 0 8px; font-size: 16px; color: #5ff5d8; text-align: center; }
+  .item {
+    background: linear-gradient(180deg, #1a3536, #0f2223); border: 2px solid #2d6b65; border-radius: 10px;
+    padding: 9px; margin-bottom: 8px; text-align: center; cursor: grab; user-select: none; touch-action: none;
+  }
+  .item:hover { border-color: #5ff5d8; }
+  .item.red { border-color: #e0313a; }
+  .item.blue { border-color: #2d6bd6; }
+
+  /* الطاولة */
+  .table {
+    position: relative; height: 340px; border-radius: 10px; overflow: hidden; border: 2px solid #2d6b65;
+    background:
+      linear-gradient(180deg, rgba(255,255,255,0.03), rgba(0,0,0,0.4)),
+      repeating-linear-gradient(90deg, #0c1618 0 38px, #0a1315 38px 40px);
+    box-shadow: inset 0 0 60px rgba(0,0,0,0.8);
+  }
+  .slot {
+    position: absolute; top: 45%; width: 130px; height: 170px; transform: translate(-50%, -50%);
+    border: 1px dashed rgba(95,245,216,0.35); border-radius: 0 0 40px 40px; pointer-events: none;
+  }
+  .cup {
+    position: absolute; top: 45%; width: 110px; height: 150px; transform: translate(-50%, -50%);
+    border: 3px solid rgba(200,240,240,0.6); border-top: none; border-radius: 0 0 36px 36px;
+    background: rgba(255,255,255,0.04); overflow: visible;
+  }
+  .water {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 0; background: rgba(120,200,255,0.35);
+    border-radius: 0 0 32px 32px; transition: height 0.6s ease, background 0.6s ease;
+  }
+  .stalk {
+    position: absolute; left: 50%; bottom: 40%; transform: translateX(-50%);
+    width: 6px; height: 0; background: #7ab86a; border-radius: 3px; transition: height 0.6s ease;
+  }
+  .leaves {
+    position: absolute; left: 50%; top: -28px; transform: translateX(-50%);
+    font-size: 40px; transition: color 0.8s ease, opacity 0.8s ease; opacity: 0;
+  }
+  .cupLabel { position: absolute; bottom: -26px; width: 100%; text-align: center; font-size: 13px; color: #8fb3ae; }
+  .tblItem {
+    position: absolute; font-size: 14px; background: #142a2b; border: 1px solid #2d6b65; border-radius: 8px;
+    padding: 6px 10px; cursor: move; user-select: none; touch-action: none; transform: translate(-50%, -50%);
+  }
+  .obsLog { margin-top: 10px; background: #050b0c; border: 1px solid #1f4a45; border-radius: 8px; padding: 10px; min-height: 60px; line-height: 1.8; }
+  .timerRow { display: flex; align-items: center; gap: 12px; margin-top: 10px; flex-wrap: wrap; }
+  .timerBox { font-size: 18px; color: #5ff5d8; font-weight: bold; }
+
+  /* الخطوات */
+  .steps { list-style: none; padding: 0; margin: 0 0 12px; }
+  .steps li { padding: 8px 12px; border-radius: 8px; margin-bottom: 6px; background: #0b1a1c; border: 1px solid #1f4a45; color: #6c8c88; }
+  .steps li.active { color: #e8f4f2; border-color: #5ff5d8; }
+  .steps li.done { color: #7CFC9A; border-color: #2d6b65; }
+  .steps li.done::before { content: "✔ "; }
+
+  .lock { opacity: 0.45; pointer-events: none; }
+  .btn { padding: 10px 22px; font-size: 16px; border: none; border-radius: 8px; background: #2d9c8f; color: #fff; cursor: pointer; margin-top: 8px; }
+  .btn:hover { background: #3cc2b1; }
+  .btn:disabled { background: #444; cursor: not-allowed; }
+
+  .question { margin-bottom: 16px; }
+  .question label { display: block; padding: 6px 4px; cursor: pointer; }
+  textarea { width: 100%; min-height: 130px; padding: 10px; font-size: 16px; border-radius: 8px; background: #050b0c; color: #e8f4f2; border: 1px solid #2d6b65; }
+  .feedback { margin-top: 10px; line-height: 1.8; }
+  .ok { color: #7CFC9A; }
+  .bad { color: #ff7b7b; }
+  .total { font-size: 20px; font-weight: bold; color: #5ff5d8; margin-top: 12px; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>المختبر الافتراضي: عالم النباتات</h1>
+  <p class="subtitle">اتبع الخطوات بالترتيب، واسحب المواد من الجانب إلى الكوبين</p>
+
+  <section class="card">
+    <h2>التجربة</h2>
+    <ul class="steps">
+      <li id="st1" class="active">1. املأ كوباً بالماء: اسحب الماء إلى أحد الكوبين.</li>
+      <li id="st2">2. أضف بضع قطرات من لون الطعام إلى أحد الكوبين، وحرّك الماء جيداً.</li>
+      <li id="st3">3. ضع ساق نبتة (كرفس) في كل كوب بعد أن تملأ كل منهما بالماء.</li>
+      <li id="st4">4. اترك الكوبين لعدة ساعات، ثم اضغط زر مرور الوقت حتى تصل إلى 4 ساعات.</li>
+      <li id="st5">5. لاحظ ما حدث للأوراق بعد مرور الوقت في الكوب الذي يحتوي على لون الطعام.</li>
+    </ul>
+
+    <div class="lab">
+      <div class="side">
+        <h3>الأدوات</h3>
+        <div class="item" data-name="كوب شفاف" data-type="cup">🥛 كوب شفاف</div>
+        <div class="item" data-name="ماء" data-type="water">💧 ماء</div>
+        <div class="item red" data-name="لون طعام أحمر" data-type="dye" data-color="#e0313a">🔴 لون طعام أحمر</div>
+        <div class="item blue" data-name="لون طعام أزرق" data-type="dye" data-color="#2d6bd6">🔵 لون طعام أزرق</div>
+        <div class="item" data-name="ساق كرفس" data-type="stalk">🌿 ساق كرفس</div>
+      </div>
+      <div>
+        <div class="table" id="table">
+          <div class="slot" style="left:28%"></div>
+          <div class="slot" style="left:72%"></div>
+        </div>
+        <div class="timerRow">
+          <button class="btn" id="advance">مرور ساعة</button>
+          <div class="timerBox">الوقت: <span id="hours">0</span> ساعة</div>
+        </div>
+        <div class="obsLog" id="obsLog">ابدأ بسحب كوب إلى الطاولة، ثم ضع فيه الماء.</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card lock" id="questionsCard">
+    <h2>التقييم (10 درجات)</h2>
+
+    <div class="question">
+      <p><strong>السؤال الأول (درجتان):</strong> ما الجزء من النبات الذي ينقل الماء من الجذور إلى الأوراق؟</p>
+      <label><input type="radio" name="q1" value="a"> الجذور فقط</label>
+      <label><input type="radio" name="q1" value="b"> الأوراق</label>
+      <label><input type="radio" name="q1" value="c"> الأوعية الناقلة في الساق</label>
+      <label><input type="radio" name="q1" value="d"> الزهرة</label>
+      <button class="btn" data-check="q1">تصحيح</button>
+      <div class="feedback" id="fb-q1"></div>
+    </div>
+
+    <div class="question">
+      <p><strong>السؤال الثاني (درجتان):</strong> ماذا لاحظت على أوراق النبتة الموضوعة في الماء الملون؟</p>
+      <label><input type="radio" name="q2" value="a"> بقيت الأوراق بيضاء كما كانت</label>
+      <label><input type="radio" name="q2" value="b"> ذبلت الأوراق وسقطت مباشرة</label>
+      <label><input type="radio" name="q2" value="c"> تلونت الأوراق بلون الماء</label>
+      <label><input type="radio" name="q2" value="d"> ارتفع الماء إلى خارج الكوب</label>
+      <button class="btn" data-check="q2">تصحيح</button>
+      <div class="feedback" id="fb-q2"></div>
+    </div>
+
+    <div class="question">
+      <p><strong>السؤال الثالث المقالي (6 درجات):</strong>
+        كيف تعتقد أن الماء الملون وصل إلى أوراق النبتة رغم أن النبات لا يملك فماً؟ اشرح مسار الماء داخل النبتة، والعامل الذي يسحبه إلى أعلى.</p>
+      <textarea id="essay" placeholder="اكتب إجابتك هنا..."></textarea>
+      <button class="btn" data-check="q3">تصحيح الإجابة</button>
+      <div class="feedback" id="fb-q3"></div>
+    </div>
+
+    <div class="total" id="totalScore">مجموع الدرجات: 0 من 10</div>
+  </section>
+</div>
+
+<script>
+  // ---------- أدوات مشتركة ----------
+  function normalizeArabic(t) {
+    return t.replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآ]/g, 'ا')
+      .replace(/ة/g, 'ه').replace(/ى/g, 'ي').toLowerCase();
+  }
+  const hasAny = (text, list) => list.some(k => text.includes(normalizeArabic(k)));
+
+  const ICONS = { cup: '🥛', water: '💧', dye: '🎨', stalk: '🌿' };
+  const SLOT_RANGE = 120; // بكسل: مسافة التقاط الكوب على الطاولة
+
+  // ---------- الحالة ----------
+  const table = document.getElementById('table');
+  const obsLog = document.getElementById('obsLog');
+  const cups = [
+    { x: 0.28, present: false, water: false, dye: null, dyeColor: null, stalk: false, el: null },
+    { x: 0.72, present: false, water: false, dye: null, dyeColor: null, stalk: false, el: null }
+  ];
+  let hours = 0;
+  const MAX_HOURS = 6;
+
+  function log(msg, cls = '') { obsLog.innerHTML = `<div class="${cls}">${msg}</div>`; }
+  function markDone(n) { const li = document.getElementById('st' + n); li.classList.add('done'); li.classList.remove('active'); }
+  function setActive(n) { const li = document.getElementById('st' + n); if (li) li.classList.add('active'); }
+
+  // ---------- السحب والإفلات ----------
+  document.querySelectorAll('.side .item').forEach(el => {
+    el.addEventListener('pointerdown', e => startFromSide(e, el));
+  });
+
+  function startFromSide(e, el) {
+    e.preventDefault();
+    const ghost = el.cloneNode(true);
+    ghost.style.position = 'fixed'; ghost.style.pointerEvents = 'none'; ghost.style.opacity = '0.85';
+    ghost.style.width = el.offsetWidth + 'px'; ghost.style.zIndex = 999;
+    document.body.appendChild(ghost);
+    const move = ev => {
+      ghost.style.left = (ev.clientX - 50) + 'px'; ghost.style.top = (ev.clientY - 18) + 'px';
+    };
+    const up = ev => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      ghost.remove();
+      const rect = table.getBoundingClientRect();
+      const inTable = ev.clientX > rect.left && ev.clientX < rect.right && ev.clientY > rect.top && ev.clientY < rect.bottom;
+      if (inTable) handleDrop(el.dataset, ev.clientX - rect.left, ev.clientY - rect.top, rect);
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+    move(e);
+  }
+
+  // أقرب كوب إلى نقطة الإفلات
+  function nearestCup(x, y, rect) {
+    let best = -1, bestD = Infinity;
+    cups.forEach((c, i) => {
+      const cx = c.x * rect.width, cy = rect.height * 0.45;
+      const d = Math.hypot(x - cx, y - cy);
+      if (d < bestD) { bestD = d; best = i; }
+    });
+    return bestD < SLOT_RANGE ? best : -1;
+  }
+
+  function handleDrop(data, x, y, rect) {
+    const idx = nearestCup(x, y, rect);
+    const type = data.type;
+
+    // وضع كوب على الطاولة
+    if (type === 'cup') {
+      const target = idx >= 0 ? idx : cups.findIndex(c => !c.present);
+      if (target < 0) { log('الكوبان موضوعان بالفعل على الطاولة.', 'bad'); return; }
+      if (cups[target].present) { log('هذا الموضع مشغول، اختر الموضع الآخر.', 'bad'); return; }
+      placeCup(target);
+      log('تم وضع الكوب على الطاولة. أضف إليه الماء.', 'ok');
+      return;
+    }
+
+    if (idx < 0) { log('ضع العنصر فوق أحد الكوبين.', 'bad'); return; }
+    const cup = cups[idx];
+    if (!cup.present) { log('ضع الكوب على الطاولة أولاً.', 'bad'); return; }
+
+    if (type === 'water') {
+      cup.water = true;
+      renderCup(idx);
+      log('تمت إضافة الماء إلى الكوب.', 'ok');
+      unlockStep(1);
+    } else if (type === 'dye') {
+      if (!cup.water) { log('أضف الماء إلى الكوب قبل لون الطعام.', 'bad'); return; }
+      cup.dye = data.name; cup.dyeColor = data.color;
+      renderCup(idx);
+      log(`تمت إضافة ${data.name} إلى الكوب وتحريك الماء.`, 'ok');
+      unlockStep(2);
+    } else if (type === 'stalk') {
+      if (!cup.water) { log('أضف الماء إلى الكوب قبل وضع ساق الكرفس.', 'bad'); return; }
+      cup.stalk = true;
+      renderCup(idx);
+      log('تم وضع ساق الكرفس في الكوب.', 'ok');
+      if (cups.every(c => c.present && c.stalk)) unlockStep(3);
+    }
+    updateObservation();
+  }
+
+  // ---------- رسم الكوب ----------
+  function placeCup(i) {
+    const cup = cups[i];
+    cup.present = true;
+    const el = document.createElement('div');
+    el.className = 'cup';
+    el.style.left = (cup.x * 100) + '%';
+    el.innerHTML = `<div class="water"></div><div class="stalk"></div><div class="leaves">🥬</div><div class="cupLabel">الكوب ${i + 1}</div>`;
+    table.appendChild(el);
+    cup.el = el;
+    renderCup(i);
+  }
+
+  function renderCup(i) {
+    const cup = cups[i];
+    if (!cup.el) return;
+    const water = cup.el.querySelector('.water');
+    const stalk = cup.el.querySelector('.stalk');
+    const leaves = cup.el.querySelector('.leaves');
+    water.style.height = cup.water ? '75%' : '0';
+    water.style.background = cup.dyeColor
+      ? hexToRgba(cup.dyeColor, 0.55) : 'rgba(120,200,255,0.35)';
+    stalk.style.height = cup.stalk ? '60%' : '0';
+    leaves.style.opacity = cup.stalk ? 0.6 : 0;
+    updateLeaves(i);
+  }
+
+  function hexToRgba(hex, a) {
+    const n = parseInt(hex.slice(1), 16);
+    return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${a})`;
+  }
+
+  // تلون الأوراق يتدرج مع الوقت فقط في الكوب الذي فيه لون الطعام وساق
+  function updateLeaves(i) {
+    const cup = cups[i];
+    if (!cup.el) return;
+    const leaves = cup.el.querySelector('.leaves');
+    if (cup.stalk && cup.dyeColor) {
+      const intensity = Math.min(hours / 4, 1);
+      leaves.style.color = cup.dyeColor;
+      leaves.style.opacity = 0.35 + 0.65 * intensity;
+      leaves.style.filter = `drop-shadow(0 0 ${intensity * 6}px ${cup.dyeColor})`;
+    } else if (cup.stalk) {
+      leaves.style.color = '#f0f0f0';
+      leaves.style.opacity = 0.6;
+    }
+  }
+
+  // ---------- الخطوات ----------
+  let step = 1;
+  function unlockStep(n) {
+    if (n === 1 && step === 1) { markDone(1); step = 2; setActive(2); }
+    else if (n === 2 && step === 2) { markDone(2); step = 3; setActive(3); }
+    else if (n === 3 && step === 3) { markDone(3); step = 4; setActive(4); }
+  }
+
+  // ---------- الوقت ----------
+  document.getElementById('advance').addEventListener('click', () => {
+    if (step < 3) { log('أكمل الخطوات الثلاث الأولى قبل مرور الوقت.', 'bad'); return; }
+    if (hours >= MAX_HOURS) return;
+    hours++;
+    document.getElementById('hours').textContent = hours;
+    cups.forEach((c, i) => updateLeaves(i));
+    if (hours === 4) { markDone(4); setActive(5); }
+    updateObservation();
+  });
+
+  function updateObservation() {
+    if (step < 4) return;
+    const dyedCup = cups.findIndex(c => c.stalk && c.dyeColor);
+    if (hours < 4) {
+      log(`مرّت ${hours} ساعة. استمر في مرور الوقت حتى تصل إلى 4 ساعات.`);
+      return;
+    }
+    if (dyedCup >= 0) {
+      log('لاحظت أن أوراق الكرفس في الكوب الملون تلونت بلون الماء، بينما بقيت أوراق الكوب الآخر بيضاء.', 'ok');
+      markDone(5);
+      document.getElementById('questionsCard').classList.remove('lock');
+    } else {
+      log('أضف لون الطعام إلى أحد الكوبين وضع فيه ساق الكرفس لتلاحظ التغير.', 'bad');
+    }
+  }
+
+  // ---------- التقييم ----------
+  const ANSWERS = { q1: 'c', q2: 'c' };
+  const EXPLAIN = {
+    q1: 'الإجابة: الأوعية الناقلة في الساق. تنتقل فيها المياه والأملاح من الجذور إلى الأوراق.',
+    q2: 'الإجابة: تلونت الأوراق بلون الماء، لأن الماء الملون صعد عبر الساق ووصل إلى الأوراق.'
+  };
+  const scores = { q1: 0, q2: 0, q3: 0 };
+  function updateTotal() {
+    document.getElementById('totalScore').textContent =
+      `مجموع الدرجات: ${scores.q1 + scores.q2 + scores.q3} من 10`;
+  }
+
+  function checkMCQ(q) {
+    const sel = document.querySelector(`input[name="${q}"]:checked`);
+    const fb = document.getElementById('fb-' + q);
+    if (!sel) { fb.innerHTML = '<span class="bad">اختر إجابة أولاً.</span>'; return; }
+    const ok = sel.value === ANSWERS[q];
+    scores[q] = ok ? 2 : 0;
+    fb.innerHTML = (ok ? '<span class="ok">إجابة صحيحة (2 من 2).</span>' : '<span class="bad">إجابة غير صحيحة (0 من 2).</span>') +
+      `<div>${EXPLAIN[q]}</div>`;
+    updateTotal();
+  }
+
+  // الإجابة النموذجية: يصعد الماء من الجذور عبر الأوعية الناقلة في الساق إلى الأوراق،
+  // ويسحبه النتح (تبخر الماء من الأوراق)، وتساعد الخاصية الشعرية في الأنابيب الدقيقة على صعوده.
+  function gradeEssay(raw) {
+    const t = normalizeArabic(raw);
+    let score = 0; const notes = [];
+    // الجزء 1: مسار الماء (2 درجة)
+    if (hasAny(t, ['الاوعيه الناقله', 'الاوعيه', 'الساق', 'الجذر', 'الجذور', 'الانابيب'])) {
+      score += 2; notes.push('صحيح: وضّحت مسار الماء عبر الساق والأوعية الناقلة.');
+    } else notes.push('أضف مسار الماء، أي من الجذور عبر الساق إلى الأوراق، وذكر الأوعية الناقلة.');
+    // الجزء 2: العامل المسبب للصعود (2 درجة)
+    if (hasAny(t, ['النتح', 'تبخر', 'التبخر', 'الخاصيه الشعريه', 'شعريه', 'سحب'])) {
+      score += 2; notes.push('صحيح: ذكرت عاملاً يسحب الماء إلى أعلى، مثل النتح أو الخاصية الشعرية.');
+    } else notes.push('اذكر العامل الذي يسحب الماء إلى أعلى، مثل النتح (تبخر الماء من الأوراق).');
+    // الجزء 3: الدليل من التجربة (2 درجة)
+    if (hasAny(t, ['تلون', 'تلونت', 'لون', 'الملون', 'الاوراق'])) {
+      score += 2; notes.push('صحيح: ربطت الإجابة بملاحظة تلون الأوراق في التجربة.');
+    } else notes.push('اربط إجابتك بما لاحظته من تلون الأوراق بلون الماء.');
+    return { score, notes };
+  }
+
+  document.querySelectorAll('[data-check]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const q = btn.dataset.check;
+      if (q === 'q3') {
+        const txt = document.getElementById('essay').value.trim();
+        const fb = document.getElementById('fb-q3');
+        if (txt.length < 10) { fb.innerHTML = '<span class="bad">اكتب إجابة كاملة قبل التصحيح.</span>'; return; }
+        const res = gradeEssay(txt);
+        scores.q3 = res.score;
+        fb.innerHTML = `<div>الدرجة: <strong>${res.score}</strong> من 6</div>` +
+          res.notes.map(n => `<div>• ${n}</div>`).join('') +
+          `<div><strong>الإجابة النموذجية:</strong> يصعد الماء من الجذور عبر الأوعية الناقلة في الساق حتى يصل إلى الأوراق، ويسحبه النتح، أي تبخر الماء من الأوراق، كما تساعد الخاصية الشعرية في الأنابيب الدقيقة على رفعه. لذلك وصل الماء الملون إلى الأوراق فتلونت.</div>`;
+        updateTotal();
+      } else checkMCQ(q);
+    });
+  });
+</script>
+<script src="config.js"></script><script src="shared.js"></script></body>
+</html>

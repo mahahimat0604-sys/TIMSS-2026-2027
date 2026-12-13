@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>نشاط: المسافة بين الشمس والكواكب</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Tahoma", "Segoe UI", sans-serif;
+    background-color: #000;
+    background-image:
+      linear-gradient(rgba(0,255,220,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,255,220,0.04) 1px, transparent 1px),
+      radial-gradient(circle at 20% 10%, rgba(0,200,180,0.08), transparent 40%),
+      radial-gradient(circle at 80% 90%, rgba(255,160,0,0.06), transparent 40%);
+    background-size: 40px 40px, 40px 40px, auto, auto;
+    color: #e8e8e8; min-height: 100vh; padding: 16px;
+  }
+  .container { max-width: 960px; margin: 0 auto; }
+  header {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+    gap: 12px; border: 1px solid #1f3b38; background: #050505;
+    padding: 14px 18px; border-radius: 12px; margin-bottom: 18px;
+    box-shadow: 0 0 18px rgba(0,255,220,0.08);
+  }
+  header h1 { font-size: 1.2rem; color: #5ff5e0; }
+  .stats { display: flex; gap: 14px; }
+  .stat {
+    background: #0d0d0d; border: 1px solid #2a2a2a; border-radius: 8px;
+    padding: 6px 14px; font-size: 0.95rem;
+  }
+  .stat span { color: #ffb84d; font-weight: bold; direction: ltr; display: inline-block; }
+  section {
+    background: rgba(10,10,10,0.92); border: 1px solid #222; border-radius: 12px;
+    padding: 18px; margin-bottom: 18px;
+  }
+  section h2 { font-size: 1.05rem; color: #5ff5e0; margin-bottom: 10px; }
+  p.instr { color: #bbb; line-height: 1.8; margin-bottom: 12px; }
+
+  /* Data table from the lesson */
+  table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+  th, td { border: 1px solid #222; padding: 8px; text-align: center; font-size: 0.92rem; }
+  th { background: #0d0d0d; color: #ffb84d; }
+
+  /* Solar system lab */
+  .lab {
+    background: linear-gradient(#111, #030303);
+    border: 1px solid #1d1d1d; border-radius: 10px; padding: 16px;
+  }
+  .sun-row { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+  .sun {
+    width: 70px; height: 70px; border-radius: 50%; flex-shrink: 0;
+    background: radial-gradient(circle, #fff3a0 10%, #ffb300 55%, #ff6f00 100%);
+    box-shadow: 0 0 30px rgba(255,170,0,0.6);
+  }
+  .sun-label { color: #ffb84d; font-size: 0.95rem; }
+
+  .pool { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-bottom: 18px; min-height: 80px; }
+  .planet {
+    width: 110px; padding: 10px 6px; text-align: center; border-radius: 10px;
+    border: 1px solid #333; background: #0b0b0b; cursor: grab; touch-action: none; user-select: none;
+  }
+  .planet .orb {
+    width: 44px; height: 44px; border-radius: 50%; margin: 0 auto 6px;
+  }
+  .planet.mercury .orb { background: radial-gradient(circle at 35% 35%, #ddd, #777); }
+  .planet.earth .orb { background: radial-gradient(circle at 35% 35%, #7fd6ff, #1e6b3a); }
+  .planet.mars .orb { background: radial-gradient(circle at 35% 35%, #ffb088, #b3431d); }
+  .planet.saturn .orb { background: radial-gradient(circle at 35% 35%, #f5e6a8, #b89b4d); box-shadow: 0 0 0 4px rgba(245,230,168,0.25); }
+  .planet.placed { display: none; }
+
+  .slots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .slot {
+    min-height: 110px; border: 2px dashed #2a4a46; border-radius: 10px; padding: 8px;
+    text-align: center; background: #070707; transition: box-shadow 0.2s;
+  }
+  .slot.over { box-shadow: 0 0 16px #5ff5e0; border-color: #5ff5e0; }
+  .slot .num { color: #888; font-size: 0.8rem; margin-bottom: 4px; }
+  .slot.filled { border-style: solid; border-color: #444; }
+  .slot .planet { width: 100%; margin: 0; cursor: default; }
+  .slot .planet.placed { display: block; }
+
+  .bars { margin-top: 18px; display: none; }
+  .bar-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; font-size: 0.9rem; }
+  .bar-row .name { width: 70px; color: #ddd; }
+  .bar-track { flex: 1; height: 18px; background: #151515; border-radius: 4px; overflow: hidden; border: 1px solid #222; }
+  .bar { height: 100%; background: linear-gradient(90deg, #5ff5e0, #ffb84d); width: 0; transition: width 0.8s; }
+  .bar-val { width: 90px; direction: ltr; text-align: right; color: #ffb84d; }
+  .hint { margin-top: 12px; color: #999; font-size: 0.9rem; min-height: 1.2em; }
+
+  button {
+    font-family: inherit; cursor: pointer; border: 1px solid #5ff5e0;
+    background: #0b0b0b; color: #5ff5e0; padding: 8px 16px; border-radius: 8px; font-size: 0.95rem;
+  }
+  button:hover:not(:disabled) { background: #5ff5e0; color: #000; }
+  button:disabled { opacity: 0.35; cursor: not-allowed; }
+  .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+
+  .q { margin-bottom: 16px; }
+  .q h3 { font-size: 0.98rem; margin-bottom: 8px; color: #f0f0f0; }
+  .q label {
+    display: block; padding: 8px 10px; margin: 5px 0; border: 1px solid #242424;
+    border-radius: 8px; cursor: pointer; background: #080808;
+  }
+  .q label:hover { border-color: #5ff5e0; }
+  .q input[type="radio"] { margin-left: 8px; accent-color: #5ff5e0; }
+  .q .pts { color: #ffb84d; font-size: 0.85rem; }
+  textarea {
+    width: 100%; min-height: 130px; background: #050505; color: #eee;
+    border: 1px solid #2a2a2a; border-radius: 8px; padding: 10px; font-family: inherit; font-size: 0.95rem;
+    resize: vertical;
+  }
+  textarea:focus { outline: none; border-color: #5ff5e0; }
+  .feedback { margin-top: 8px; font-size: 0.9rem; line-height: 1.7; }
+  .feedback .explain {
+    margin-top: 6px; padding: 8px 10px; border-right: 3px solid #ffb84d;
+    background: #0a0a0a; color: #ccc;
+  }
+  .ok { color: #5ff5e0; }
+  .bad { color: #ff6b6b; }
+  .result {
+    text-align: center; padding: 16px; border: 1px dashed #5ff5e0; border-radius: 10px; display: none;
+  }
+  .result .total { font-size: 1.6rem; color: #ffb84d; font-weight: bold; direction: ltr; }
+  .ghost {
+    position: fixed; width: 60px; height: 60px; border-radius: 50%; pointer-events: none;
+    background: rgba(95,245,224,0.35); border: 2px solid #5ff5e0;
+    transform: translate(-50%, -50%); z-index: 999;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <h1>نشاط: المسافة بين الشمس والكواكب</h1>
+    <div class="stats">
+      <div class="stat">الزمن: <span id="timer">00:00</span></div>
+      <div class="stat">النقاط: <span id="points">0</span> / 10</div>
+    </div>
+  </header>
+
+  <!-- Data from the lesson -->
+  <section id="data-module">
+    <h2>الجدول: المسافة التقريبية بين الشمس وأربعة كواكب</h2>
+    <table>
+      <thead>
+        <tr><th>الأرض</th><th>عطارد</th><th>المريخ</th><th>زحل</th><th>المسافة التقريبية عن الشمس (مليون Km)</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>150</td><td>58</td><td>230</td><td>1400</td><td>المسافة</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- Module 1: Ordering experiment -->
+  <section id="order-module">
+    <h2>الخطوة 1: رتّب الكواكب من الأقرب إلى الأبعد عن الشمس</h2>
+    <p class="instr">
+      اسحب كل كوكب وأفلته في الخانة التي تناسب ترتيبه، من الأقرب (1) إلى الأبعد (4).
+      اعتمد على الجدول لمعرفة المسافة. يبدأ المؤقت عند أول إفلات.
+    </p>
+
+    <div class="lab">
+      <div class="sun-row">
+        <div class="sun"></div>
+        <div class="sun-label">الشمس</div>
+      </div>
+
+      <div class="pool" id="pool">
+        <div class="planet mercury" data-id="mercury"><div class="orb"></div>عطارد</div>
+        <div class="planet earth" data-id="earth"><div class="orb"></div>الأرض</div>
+        <div class="planet mars" data-id="mars"><div class="orb"></div>المريخ</div>
+        <div class="planet saturn" data-id="saturn"><div class="orb"></div>زحل</div>
+      </div>
+
+      <div class="slots" id="slots">
+        <div class="slot" data-index="0"><div class="num">1</div></div>
+        <div class="slot" data-index="1"><div class="num">2</div></div>
+        <div class="slot" data-index="2"><div class="num">3</div></div>
+        <div class="slot" data-index="3"><div class="num">4</div></div>
+      </div>
+
+      <div class="hint" id="hint"></div>
+    </div>
+
+    <div class="bars" id="bars"></div>
+
+    <div class="actions">
+      <button id="resetBtn">إعادة الترتيب</button>
+    </div>
+  </section>
+
+  <!-- Module 2: Assessment -->
+  <section id="assessment-module">
+    <h2>الخطوة 2: التقييم (10 نقاط)</h2>
+
+    <div class="q" data-type="mcq" data-points="2" data-correct="c"
+         data-explain="عطارد هو الأقرب إلى الشمس، إذ تبلغ مسافته التقريبية 58 مليون كيلومتر، وهي أقل من مسافة الأرض والمريخ وزحل المذكورة في الجدول.">
+      <h3>1) ما الكوكب الأقرب للشمس؟ <span class="pts">(2 نقطة)</span></h3>
+      <label><input type="radio" name="q1" value="a"> الأرض</label>
+      <label><input type="radio" name="q1" value="b"> المريخ</label>
+      <label><input type="radio" name="q1" value="c"> عطارد</label>
+      <label><input type="radio" name="q1" value="d"> زحل</label>
+      <div class="feedback"></div>
+    </div>
+
+    <div class="q" data-type="mcq" data-points="2" data-correct="d"
+         data-explain="زحل هو الأبعد عن الشمس، والأبعد يستقبل طاقة شمسية أقل بكثير، لذلك يكون معدل درجة حرارة سطحه الأدنى أكثر احتمالاً من غيره بين الكواكب الأربعة.">
+      <h3>2) أي الكواكب الأربعة أكثر احتمالاً أن يكون معدل درجة حرارة سطحه الأدنى؟ <span class="pts">(2 نقطة)</span></h3>
+      <label><input type="radio" name="q2" value="a"> الأرض</label>
+      <label><input type="radio" name="q2" value="b"> المريخ</label>
+      <label><input type="radio" name="q2" value="c"> عطارد</label>
+      <label><input type="radio" name="q2" value="d"> زحل</label>
+      <div class="feedback"></div>
+    </div>
+
+    <div class="q" data-type="essay" data-points="6">
+      <h3>3) استخدم الجدول لتفسير العلاقة بين بُعد الكوكب عن الشمس ودرجة حرارة سطحه، ثم اذكر عاملاً آخر غير البُعد يؤثر في درجة حرارة سطح الكوكب. <span class="pts">(6 نقاط)</span></h3>
+      <textarea id="essayAnswer" placeholder="اكتب إجابتك هنا..."></textarea>
+      <div class="feedback"></div>
+    </div>
+
+    <div class="actions">
+      <button id="gradeBtn">تصحيح وإنهاء</button>
+    </div>
+
+    <div class="result" id="resultBox">
+      <p>مجموع نقاطك</p>
+      <div class="total" id="finalTotal">0 / 10</div>
+      <p id="resultNote"></p>
+    </div>
+  </section>
+
+</div>
+
+<script>
+/* ======================================================
+   Shared Engine: timer, points, drag and drop, grading
+   ====================================================== */
+const Engine = (() => {
+  let startTime = null;
+  let interval = null;
+  let points = 0;
+
+  function fmt(sec) {
+    const m = String(Math.floor(sec / 60)).padStart(2, '0');
+    const s = String(Math.floor(sec % 60)).padStart(2, '0');
+    return m + ':' + s;
+  }
+
+  function startTimer() {
+    if (startTime !== null) return;
+    startTime = Date.now();
+    interval = setInterval(() => {
+      document.getElementById('timer').textContent = fmt((Date.now() - startTime) / 1000);
+    }, 250);
+  }
+
+  function resetTimer() {
+    clearInterval(interval);
+    startTime = null;
+    document.getElementById('timer').textContent = '00:00';
+  }
+
+  function setPoints(value) {
+    points = value;
+    document.getElementById('points').textContent = points;
+  }
+
+  function getPoints() { return points; }
+
+  function normalize(text) {
+    return text
+      .replace(/[\u064B-\u0652\u0640]/g, '')
+      .replace(/[إأآ]/g, 'ا')
+      .replace(/ة/g, 'ه')
+      .replace(/ى/g, 'ي')
+      .replace(/ؤ/g, 'و')
+      .replace(/ئ/g, 'ي')
+      .toLowerCase();
+  }
+
+  function inside(r, x, y) {
+    return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+  }
+
+  // Pointer-based drag and drop (mouse and touch)
+  function makeDraggable(source, onDrop, dropTargets) {
+    source.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      const ghost = document.createElement('div');
+      ghost.className = 'ghost';
+      ghost.textContent = source.textContent.replace(/\s+/g, ' ').trim().slice(-4);
+      document.body.appendChild(ghost);
+      const move = (ev) => {
+        ghost.style.left = ev.clientX + 'px';
+        ghost.style.top = ev.clientY + 'px';
+        dropTargets.forEach(t => t.classList.toggle('over', inside(t.getBoundingClientRect(), ev.clientX, ev.clientY)));
+      };
+      const up = (ev) => {
+        document.removeEventListener('pointermove', move);
+        document.removeEventListener('pointerup', up);
+        ghost.remove();
+        dropTargets.forEach(t => t.classList.remove('over'));
+        const target = dropTargets.find(t => inside(t.getBoundingClientRect(), ev.clientX, ev.clientY));
+        if (target) onDrop(target);
+      };
+      document.addEventListener('pointermove', move);
+      document.addEventListener('pointerup', up);
+      move(e);
+    });
+  }
+
+  function gradeEssay(text, groups, pointsEach) {
+    const t = normalize(text);
+    const details = [];
+    let score = 0;
+    groups.forEach(g => {
+      const hits = g.test(t);
+      if (hits) score += pointsEach;
+      details.push({ label: g.label, passed: hits });
+    });
+    return { score, details };
+  }
+
+  function gradeMCQ(selectedValue, correctValue, points) {
+    return selectedValue === correctValue ? points : 0;
+  }
+
+  return { startTimer, resetTimer, setPoints, getPoints, normalize, makeDraggable, gradeEssay, gradeMCQ, fmt };
+})();
+
+/* ======================================================
+   Module: Ordering planets by distance from the sun
+   ====================================================== */
+const OrderModule = (() => {
+  // Distances in million km, from the lesson table
+  const planets = {
+    mercury: { name: 'عطارد', distance: 58 },
+    earth:   { name: 'الأرض', distance: 150 },
+    mars:    { name: 'المريخ', distance: 230 },
+    saturn:  { name: 'زحل',   distance: 1400 }
+  };
+  const correctOrder = ['mercury', 'earth', 'mars', 'saturn'];
+
+  const pool = document.getElementById('pool');
+  const slots = Array.from(document.querySelectorAll('.slot'));
+  const hint = document.getElementById('hint');
+  const bars = document.getElementById('bars');
+
+  let placedCount = 0;
+  let slotContents = [null, null, null, null];
+
+  function init() {
+    placedCount = 0;
+    slotContents = [null, null, null, null];
+    Engine.resetTimer();
+    hint.textContent = '';
+    bars.style.display = 'none';
+    bars.innerHTML = '';
+
+    pool.querySelectorAll('.planet').forEach(p => {
+      p.classList.remove('placed');
+      pool.appendChild(p);
+    });
+    slots.forEach(s => {
+      s.classList.remove('filled');
+      s.querySelectorAll('.planet').forEach(p => p.remove());
+    });
+    bindPlanets();
+  }
+
+  function placePlanet(planetEl, slot) {
+    const idx = parseInt(slot.dataset.index, 10);
+    if (slotContents[idx]) return;
+    const clone = planetEl.cloneNode(true);
+    clone.classList.add('placed');
+    slot.appendChild(clone);
+    slot.classList.add('filled');
+    slotContents[idx] = planetEl.dataset.id;
+    planetEl.classList.add('placed');
+    placedCount++;
+    Engine.startTimer();
+    if (placedCount === 4) checkOrder();
+  }
+
+  function checkOrder() {
+    const correct = slotContents.every((id, i) => id === correctOrder[i]);
+    if (correct) {
+      hint.innerHTML = '<span class="ok">ترتيب صحيح! الأقرب إلى الأبعد: عطارد ثم الأرض ثم المريخ ثم زحل.</span>';
+    } else {
+      hint.innerHTML = '<span class="bad">الترتيب غير صحيح. راجع أرقام المسافات في الجدول وأعد المحاولة.</span>';
+    }
+    drawBars();
+  }
+
+  // Bars are scaled to Saturn's distance, so the differences are visible
+  function drawBars() {
+    bars.innerHTML = '';
+    correctOrder.forEach(id => {
+      const p = planets[id];
+      const pct = (p.distance / 1400) * 100;
+      const row = document.createElement('div');
+      row.className = 'bar-row';
+      row.innerHTML = `
+        <div class="name">${p.name}</div>
+        <div class="bar-track"><div class="bar" data-w="${Math.max(pct, 1.5)}"></div></div>
+        <div class="bar-val">${p.distance} Km</div>`;
+      bars.appendChild(row);
+    });
+    bars.style.display = 'block';
+    requestAnimationFrame(() => {
+      bars.querySelectorAll('.bar').forEach(b => b.style.width = b.dataset.w + '%');
+    });
+  }
+
+  function bindPlanets() {
+    pool.querySelectorAll('.planet:not(.placed)').forEach(p => {
+      Engine.makeDraggable(p, (target) => placePlanet(p, target), slots);
+    });
+  }
+
+  document.getElementById('resetBtn').addEventListener('click', init);
+
+  init();
+  return { planets, correctOrder };
+})();
+
+/* ======================================================
+   Module: Assessment (2 MCQ x 2 points + essay x 6 points)
+   ====================================================== */
+const AssessmentModule = (() => {
+  const essayGroups = [
+    {
+      label: 'ذكر العلاقة بين البُعد عن الشمس والحرارة',
+      test: t => (t.includes('مسافه') || t.includes('بعد') || t.includes('ابعد') || t.includes('يبعد')) &&
+                 (t.includes('حراره') || t.includes('درجه'))
+    },
+    {
+      label: 'ذكر اتجاه العلاقة (كلما زادت المسافة قلت الحرارة)',
+      test: t => (t.includes('كلما') || t.includes('زادت') || t.includes('يزيد') || t.includes('تزيد') || t.includes('ابعد')) &&
+                 (t.includes('تقل') || t.includes('يقل') || t.includes('قلت') || t.includes('تنخفض') || t.includes('ينخفض') || t.includes('اقل'))
+    },
+    {
+      label: 'ذكر عامل آخر (الغلاف الجوي أو الغازات أو الكثافة)',
+      test: t => t.includes('غلاف') || t.includes('الجوي') || t.includes('غاز') || t.includes('كثافه') || t.includes('السحب') || t.includes('جو ')
+    }
+  ];
+
+  const essayEl = document.getElementById('essayAnswer');
+  const gradeBtn = document.getElementById('gradeBtn');
+
+  document.querySelectorAll('.q[data-type="mcq"]').forEach(q => {
+    q.querySelectorAll('input[type="radio"]').forEach(r => {
+      r.addEventListener('change', () => { q.querySelector('.feedback').innerHTML = ''; });
+    });
+  });
+
+  gradeBtn.addEventListener('click', () => {
+    let total = 0;
+
+    document.querySelectorAll('.q[data-type="mcq"]').forEach(q => {
+      const name = q.querySelector('input[type="radio"]').name;
+      const selected = document.querySelector(`input[name="${name}"]:checked`);
+      const pts = parseInt(q.dataset.points, 10);
+      const correct = q.dataset.correct;
+      const correctText = q.querySelector(`input[value="${correct}"]`).parentElement.textContent.trim();
+      const fb = q.querySelector('.feedback');
+
+      if (!selected) {
+        fb.innerHTML = `<span class="bad">لم تُجب عن هذا السؤال (+0)</span>
+          <div class="explain"><strong>الإجابة الصحيحة:</strong> ${correctText}<br>${q.dataset.explain}</div>`;
+        return;
+      }
+
+      const earned = Engine.gradeMCQ(selected.value, correct, pts);
+      total += earned;
+      fb.innerHTML = earned
+        ? `<span class="ok">إجابة صحيحة (+${earned})</span><div class="explain">${q.dataset.explain}</div>`
+        : `<span class="bad">إجابة غير صحيحة (+0)</span>
+           <div class="explain"><strong>الإجابة الصحيحة:</strong> ${correctText}<br>${q.dataset.explain}</div>`;
+    });
+
+    const essayText = essayEl.value.trim();
+    const essayFb = document.querySelector('.q[data-type="essay"] .feedback');
+    if (essayText.length === 0) {
+      essayFb.innerHTML = '<span class="bad">لم تكتب إجابة المقال (+0)</span>';
+    } else {
+      const result = Engine.gradeEssay(essayText, essayGroups, 2);
+      total += result.score;
+      essayFb.innerHTML = result.details.map(d =>
+        `<div class="${d.passed ? 'ok' : 'bad'}">${d.passed ? '✔' : '✘'} ${d.label} (${d.passed ? '+2' : '+0'})</div>`
+      ).join('') + `<div>مجموع المقال: ${result.score} / 6</div>`;
+    }
+
+    Engine.setPoints(total);
+    document.getElementById('finalTotal').textContent = total + ' / 10';
+    document.getElementById('resultNote').textContent =
+      total >= 8 ? 'أداء ممتاز، أحسنت.' : (total >= 5 ? 'أداء جيد، راجع العلاقة بين البُعد والحرارة.' : 'راجع الجدول وأعد المحاولة.');
+    document.getElementById('resultBox').style.display = 'block';
+  });
+})();
+</script>
+<script src="config.js"></script><script src="shared.js"></script></body>
+</html>

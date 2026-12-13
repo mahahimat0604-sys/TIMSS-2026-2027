@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>المختبر الافتراضي: الدائرة الكهربائية</title>
+<style>
+  * { box-sizing: border-box; font-family: Tahoma, Arial, sans-serif; }
+  body {
+    margin: 0; background: #dfe9f2; color: #1e2d3b;
+    display: flex; flex-direction: column; align-items: center; padding: 12px;
+  }
+  h1 { font-size: 1.35rem; margin: 6px 0 10px; }
+
+  .lab {
+    width: 100%; max-width: 780px; border-radius: 16px; overflow: hidden;
+    box-shadow: 0 4px 14px rgba(0,0,0,.2); position: relative;
+    background: linear-gradient(#a9cfe8 0 62%, #8b6b4a 62% 70%, #6e4e32 70%);
+  }
+  .wall-tiles {
+    position: absolute; inset: 0;
+    background-image:
+      linear-gradient(90deg, rgba(255,255,255,.25) 1px, transparent 1px),
+      linear-gradient(rgba(255,255,255,.25) 1px, transparent 1px);
+    background-size: 60px 40px; pointer-events: none;
+  }
+  .scene { position: relative; z-index: 1; }
+  svg.scene-svg { width: 100%; height: auto; display: block; }
+
+  .tools {
+    position: relative; z-index: 2; display: flex; justify-content: center;
+    gap: 10px; flex-wrap: wrap; padding: 10px 8px 12px;
+    background: rgba(255,255,255,.55);
+  }
+  .item {
+    width: 120px; min-height: 60px; background: #fff; border: 2px solid #1e5f8c;
+    border-radius: 10px; display: flex; align-items: center; justify-content: center;
+    text-align: center; font-size: .95rem; cursor: grab; user-select: none;
+    touch-action: none;
+  }
+  .item.used { opacity: .45; border-style: dashed; cursor: not-allowed; }
+  .dragging { position: fixed; z-index: 99; pointer-events: none; opacity: .92; }
+
+  .panel {
+    max-width: 780px; width: 100%; background: #fff; border-radius: 12px;
+    padding: 14px; box-shadow: 0 2px 8px rgba(0,0,0,.08); margin-top: 14px;
+  }
+  .panel h2 { font-size: 1.1rem; margin: 0 0 8px; color: #1e5f8c; }
+  .panel.locked { opacity: .5; pointer-events: none; }
+  .step-tag { font-size: .85rem; color: #6c7a89; margin-bottom: 4px; }
+  .q { font-weight: bold; margin: 10px 0 6px; line-height: 1.7; }
+  .opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .opt {
+    border: 2px solid #b8c7d4; border-radius: 8px; padding: 10px; background: #f7fbff;
+    cursor: pointer; text-align: right; font-size: .97rem;
+  }
+  .opt.selected { border-color: #3a7bd5; background: #e4f0ff; }
+  .opt.correct { border-color: #1a8a3a; background: #e3f7e8; }
+  .opt.wrong { border-color: #c0392b; background: #fdecea; }
+  .opt.locked { cursor: default; }
+  .explain {
+    display: none; margin-top: 8px; padding: 10px; border-radius: 8px;
+    background: #fff8e1; border-right: 4px solid #e0a800; line-height: 1.7;
+  }
+  .explain.show { display: block; }
+
+  table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+  th, td { border: 1px solid #b8c7d4; padding: 8px; text-align: center; font-size: .95rem; }
+  th { background: #e4f0ff; }
+
+  textarea {
+    width: 100%; min-height: 110px; padding: 10px; border: 2px solid #b8c7d4;
+    border-radius: 8px; font-size: .97rem; resize: vertical; line-height: 1.7;
+  }
+  .model {
+    display: none; margin-top: 10px; padding: 10px; border-radius: 8px;
+    background: #e8f4fd; border-right: 4px solid #1e5f8c; line-height: 1.8;
+  }
+  .model.show { display: block; }
+
+  button {
+    padding: 10px 18px; border: none; border-radius: 8px; background: #1e5f8c;
+    color: #fff; font-size: 1rem; cursor: pointer; margin-top: 8px; margin-left: 6px;
+  }
+  button.secondary { background: #6c7a89; }
+  button:disabled { background: #aab4bf; cursor: not-allowed; }
+  .feedback { margin-top: 10px; min-height: 24px; font-weight: bold; line-height: 1.7; }
+  .ok { color: #1a8a3a; }
+  .bad { color: #c0392b; }
+  .hint { font-size: .9rem; color: #555; margin-top: 6px; }
+  .score { margin-top: 10px; font-size: 1.05rem; font-weight: bold; }
+  .total-box { text-align: center; font-size: 1.1rem; margin-top: 12px; }
+  .rubric { margin-top: 8px; font-size: .95rem; line-height: 1.8; }
+</style>
+</head>
+<body>
+
+<h1>المختبر الافتراضي: الدائرة الكهربائية</h1>
+
+<!-- التجربة والملاحظة -->
+<div class="panel" id="stepSim">
+  <div class="step-tag">التجربة والملاحظة</div>
+  <h2>التجربة والملاحظة</h2>
+  <div class="q">اسحب كل مادة إلى منطقة الدائرة بين النقطتين 1 و2، ولاحظ حالة المصباح، ثم سجّل النتيجة.</div>
+
+  <div class="lab" style="max-width:100%;margin-top:8px;">
+    <div class="wall-tiles"></div>
+    <div class="scene">
+      <svg class="scene-svg" viewBox="0 0 600 340" aria-label="دائرة كهربائية">
+        <rect x="20" y="70" width="170" height="8" fill="#7a5a3c"/>
+        <rect x="410" y="70" width="170" height="8" fill="#7a5a3c"/>
+        <path d="M40 70 v-26 h18 v26 z" fill="#7fd1e8" opacity=".8"/>
+        <path d="M70 70 v-40 h20 v40 z" fill="#f4a261" opacity=".85"/>
+        <path d="M110 70 v-22 h16 v22 z" fill="#8bd17c" opacity=".85"/>
+        <path d="M440 70 v-34 h22 v34 z" fill="#e76f51" opacity=".85"/>
+        <path d="M480 70 v-22 h18 v22 z" fill="#9b5de5" opacity=".8"/>
+        <path d="M520 70 v-42 h22 v42 z" fill="#f2cc8f" opacity=".85"/>
+        <rect x="0" y="260" width="600" height="20" fill="#8b6b4a"/>
+        <rect x="0" y="280" width="600" height="60" fill="#6e4e32"/>
+        <path d="M120 150 H480 V235 H120 Z" fill="none" stroke="#333" stroke-width="5"/>
+        <rect x="260" y="130" width="80" height="34" rx="6" fill="#ddd" stroke="#333" stroke-width="3"/>
+        <text x="268" y="122" font-size="18" fill="#c0392b">+</text>
+        <text x="322" y="122" font-size="20" fill="#1e2d3b">-</text>
+        <circle id="bulb" cx="120" cy="192" r="32" fill="#fff" stroke="#333" stroke-width="3"/>
+        <text x="96" y="197" font-size="14">مصباح</text>
+        <circle cx="170" cy="235" r="6" fill="#c0392b"/>
+        <text x="165" y="262" font-size="16" fill="#fff">1</text>
+        <circle cx="430" cy="235" r="6" fill="#c0392b"/>
+        <text x="425" y="262" font-size="16" fill="#fff">2</text>
+        <rect id="dropZone" x="215" y="215" width="170" height="40" rx="8"
+              fill="rgba(255,255,255,.7)" stroke="#e67e22" stroke-dasharray="6 4" stroke-width="2"/>
+        <text x="300" y="241" font-size="14" fill="#8a4b08" text-anchor="middle">ضع المادة هنا</text>
+        <text id="status" x="300" y="100" font-size="18" text-anchor="middle" fill="#1e2d3b"></text>
+      </svg>
+    </div>
+    <div class="tools" id="tools"></div>
+  </div>
+
+  <table>
+    <thead><tr><th>المادة</th><th>حالة المصباح</th></tr></thead>
+    <tbody id="resultsBody"></tbody>
+  </table>
+  <div class="hint" id="simHint">جرّب المواد الأربع جميعها للانتقال إلى الأسئلة.</div>
+  <button id="goQuestions" disabled>انتقل إلى الأسئلة</button>
+</div>
+
+<!-- السؤال الأول -->
+<div class="panel locked" id="stepQ1">
+  <div class="step-tag">السؤال الأول (درجتان)</div>
+  <div class="q">ما الشرط الذي يجب توفره حتى يتوهج المصباح في الدائرة الكهربائية؟</div>
+  <div class="opts" id="q1opts"></div>
+  <button id="check1" disabled>تحقق من الإجابة</button>
+  <div class="feedback" id="fb1"></div>
+  <div class="explain" id="ex1"></div>
+</div>
+
+<!-- السؤال الثاني -->
+<div class="panel locked" id="stepQ2">
+  <div class="step-tag">السؤال الثاني (درجتان)</div>
+  <div class="q">لماذا لا يتوهج المصباح عند وضع الرباط المطاطي بين النقطتين 1 و2؟</div>
+  <div class="opts" id="q2opts"></div>
+  <button id="check2" disabled>تحقق من الإجابة</button>
+  <div class="feedback" id="fb2"></div>
+  <div class="explain" id="ex2"></div>
+</div>
+
+<!-- السؤال المقالي -->
+<div class="panel locked" id="stepEssay">
+  <div class="step-tag">السؤال المقالي (6 درجات)</div>
+  <div class="q">
+    أراد مهندس تصميم دائرة كهربائية تضيء مصباحًا، فاستخدم سلكًا نحاسيًا، ثم اكتشف أن جزءًا من السلك مغطى بمادة بلاستيكية.
+    فسّر لماذا أضاء المصباح رغم وجود البلاستيك في الدائرة؟ وماذا تتوقع أن يحدث إذا استُبدل الجزء النحاسي بقطعة بلاستيكية؟ علّل إجابتك علميًا.
+  </div>
+  <textarea id="essay" placeholder="اكتب إجابتك هنا..."></textarea>
+  <button id="checkEssay">تحقق</button>
+  <button id="showModel" class="secondary">عرض الإجابة النموذجية</button>
+  <div class="feedback" id="fbEssay"></div>
+  <div class="rubric" id="rubric"></div>
+  <div class="model" id="model">
+    <strong>الإجابة النموذجية:</strong><br>
+    أضاء المصباح لأن النحاس موصل جيد للكهرباء، والبلاستيك الذي يغطي السلك عازل يمنع مرور التيار عبره. لذلك يمر التيار عبر الجزء النحاسي المكشوف عند نقاط التلامس، فتكتمل الدائرة ويتوهج المصباح.
+    أما إذا استُبدل الجزء النحاسي بقطعة بلاستيكية، فلن يمر التيار لأن البلاستيك عازل، فتصبح الدائرة مفتوحة ويطفأ المصباح.
+  </div>
+</div>
+
+<div class="panel total-box">
+  <div class="score" id="totalScore">مجموع النقاط: 0 من 10</div>
+</div>
+
+<script>
+  const materials = [
+    { id: "wood",  name: "عصا خشبية",       conductive: false },
+    { id: "nail",  name: "مسمار حديدي",     conductive: true  },
+    { id: "spoon", name: "ملعقة بلاستيكية", conductive: false },
+    { id: "band",  name: "رباط مطاطي",      conductive: false }
+  ];
+
+  const q1 = {
+    options: [
+      "أن تكون الدائرة مفتوحة",
+      "أن تكون الدائرة مغلقة وبها مادة موصلة للكهرباء",
+      "أن يكون المصباح وحده في الدائرة",
+      "أن نضع مادة عازلة بين النقطتين"
+    ],
+    answer: 1,
+    explain: "المصباح يتوهج عندما يكون للتيار مسار مغلق يمر فيه من البطارية عبر المصباح والأسلاك والمادة الموصلة ثم يعود إلى البطارية. أما الدائرة المفتوحة فلا يمر فيها التيار."
+  };
+  const q2 = {
+    options: [
+      "لأن الرباط المطاطي ملون",
+      "لأن الرباط المطاطي مرن",
+      "لأن الرباط المطاطي عازل لا يسمح بمرور التيار",
+      "لأن الرباط المطاطي صغير الحجم"
+    ],
+    answer: 2,
+    explain: "المطاط مادة عازلة، أي أنها لا تسمح بمرور التيار الكهربائي خلالها، لذلك تبقى الدائرة مفتوحة ولا يتوهج المصباح. العوازل تُستخدم عادةً لتغطية الأسلاك لحماية المستخدم."
+  };
+
+  // معايير تصحيح السؤال المقالي (6 درجات) مقارنة بالإجابة النموذجية
+  const rubricItems = [
+    { label: "النحاس موصل للكهرباء", points: 1, test: t => /نحاس|نحاسي/.test(t) && /موصل/.test(t) },
+    { label: "البلاستيك عازل يمنع مرور التيار", points: 1, test: t => /بلاستيك|بلاستيكي/.test(t) && /عازل|عوازل/.test(t) },
+    { label: "اكتمال الدائرة ومرور التيار عبر النحاس", points: 1, test: t => /(يمر|مرور|تمر|يسري|سريان).{0,30}(التيار|الكهرباء)/.test(t) || /(دائرة|الدائرة).{0,20}(مغلقة|تكتمل|مكتملة|مغلق)/.test(t) },
+    { label: "عدم مرور التيار عند استبدال النحاس بالبلاستيك", points: 2, test: t => /(لن يمر|لا يمر|لن يسري|لا يسري|لن يتدفق|لا يتدفق|لا يمر فيه|لن يمر فيه)/.test(t) },
+    { label: "بقاء الدائرة مفتوحة", points: 1, test: t => /مفتوح/.test(t) },
+    { label: "انطفاء المصباح", points: 1, test: t => /(يطفأ|ينطفئ|لن يضيء|لا يضيء|لن يتوهج|لا يتوهج|مطفأ|منطفئ)/.test(t) }
+  ];
+
+  const toolsBox = document.getElementById("tools");
+  const dropZone = document.getElementById("dropZone");
+  const bulb = document.getElementById("bulb");
+  const status = document.getElementById("status");
+  const resultsBody = document.getElementById("resultsBody");
+  const goQuestions = document.getElementById("goQuestions");
+  const simHint = document.getElementById("simHint");
+  const totalScore = document.getElementById("totalScore");
+  const essay = document.getElementById("essay");
+  const fbEssay = document.getElementById("fbEssay");
+  const rubricBox = document.getElementById("rubric");
+
+  let testedMaterials = new Set();
+  let q1Choice = null, q2Choice = null;
+  let q1Scored = 0, q2Scored = 0, essayScored = 0;
+  let q1Done = false, q2Done = false, essayDone = false;
+
+  function unlock(id) { document.getElementById(id).classList.remove("locked"); }
+  function lock(id) { document.getElementById(id).classList.add("locked"); }
+
+  function renderTools() {
+    toolsBox.innerHTML = "";
+    materials.forEach(m => {
+      const el = document.createElement("div");
+      el.className = "item" + (testedMaterials.has(m.id) ? " used" : "");
+      el.textContent = m.name;
+      el.dataset.id = m.id;
+      el.addEventListener("pointerdown", e => startDrag(e, el, m));
+      toolsBox.appendChild(el);
+    });
+  }
+
+  function startDrag(e, el, m) {
+    if (testedMaterials.has(m.id)) return;
+    e.preventDefault();
+    el.setPointerCapture(e.pointerId);
+    const rect = el.getBoundingClientRect();
+    const offX = e.clientX - rect.left, offY = e.clientY - rect.top;
+
+    const ghost = el.cloneNode(true);
+    ghost.classList.add("dragging");
+    ghost.style.width = rect.width + "px";
+    ghost.style.left = rect.left + "px";
+    ghost.style.top = rect.top + "px";
+    document.body.appendChild(ghost);
+
+    const move = ev => {
+      ghost.style.left = (ev.clientX - offX) + "px";
+      ghost.style.top = (ev.clientY - offY) + "px";
+    };
+    const up = ev => {
+      el.removeEventListener("pointermove", move);
+      el.removeEventListener("pointerup", up);
+      el.removeEventListener("pointercancel", up);
+      ghost.remove();
+      const zone = dropZone.getBoundingClientRect();
+      const inside = ev.clientX > zone.left && ev.clientX < zone.right &&
+                     ev.clientY > zone.top && ev.clientY < zone.bottom;
+      if (inside) testMaterial(m);
+    };
+    el.addEventListener("pointermove", move);
+    el.addEventListener("pointerup", up);
+    el.addEventListener("pointercancel", up);
+  }
+
+  function testMaterial(m) {
+    testedMaterials.add(m.id);
+    bulb.setAttribute("fill", m.conductive ? "#ffe066" : "#fff");
+    bulb.setAttribute("stroke", m.conductive ? "#e0a800" : "#333");
+    status.textContent = m.conductive ? "المصباح يتوهج! الدائرة مغلقة" : "المصباح مطفأ! الدائرة مفتوحة";
+    status.setAttribute("fill", m.conductive ? "#1a8a3a" : "#c0392b");
+
+    const row = document.createElement("tr");
+    row.innerHTML = `<td>${m.name}</td><td>${m.conductive ? "يتوهج" : "لا يتوهج"}</td>`;
+    resultsBody.appendChild(row);
+
+    renderTools();
+    const remaining = materials.length - testedMaterials.size;
+    if (remaining === 0) {
+      simHint.textContent = "أحسنت، أكملت التجربة. يمكنك الآن الانتقال إلى الأسئلة.";
+      goQuestions.disabled = false;
+    } else {
+      simHint.textContent = `تبقّى ${remaining} من المواد لاختبارها.`;
+    }
+  }
+
+  goQuestions.addEventListener("click", () => {
+    goQuestions.disabled = true;
+    lock("stepSim");
+    unlock("stepQ1");
+    unlock("stepQ2");
+    unlock("stepEssay");
+  });
+
+  function buildOptions(qData, containerId, key) {
+    const box = document.getElementById(containerId);
+    box.innerHTML = "";
+    qData.options.forEach((txt, i) => {
+      const d = document.createElement("div");
+      d.className = "opt";
+      d.textContent = txt;
+      d.addEventListener("click", () => {
+        if (key === 1 && q1Done) return;
+        if (key === 2 && q2Done) return;
+        box.querySelectorAll(".opt").forEach(o => o.classList.remove("selected"));
+        d.classList.add("selected");
+        if (key === 1) { q1Choice = i; document.getElementById("check1").disabled = false; }
+        else { q2Choice = i; document.getElementById("check2").disabled = false; }
+      });
+      box.appendChild(d);
+    });
+  }
+  buildOptions(q1, "q1opts", 1);
+  buildOptions(q2, "q2opts", 2);
+
+  function gradeQuestion(qData, choice, optsId, fbId, exId, checkId, key) {
+    const opts = document.getElementById(optsId).querySelectorAll(".opt");
+    const fb = document.getElementById(fbId);
+    const ex = document.getElementById(exId);
+    opts.forEach(o => o.classList.add("locked"));
+    opts[qData.answer].classList.add("correct");
+    if (choice !== qData.answer) opts[choice].classList.add("wrong");
+    const correct = choice === qData.answer;
+    fb.textContent = correct ? "إجابة صحيحة! (درجتان)" : "إجابة غير صحيحة. (0 درجة)";
+    fb.className = "feedback " + (correct ? "ok" : "bad");
+    ex.innerHTML = "<strong>التفسير:</strong> " + qData.explain;
+    ex.classList.add("show");
+    document.getElementById(checkId).disabled = true;
+    if (key === 1) { q1Done = true; q1Scored = correct ? 2 : 0; }
+    else { q2Done = true; q2Scored = correct ? 2 : 0; }
+    updateTotal();
+  }
+
+  document.getElementById("check1").addEventListener("click", () => {
+    if (q1Choice === null) return;
+    gradeQuestion(q1, q1Choice, "q1opts", "fb1", "ex1", "check1", 1);
+  });
+  document.getElementById("check2").addEventListener("click", () => {
+    if (q2Choice === null) return;
+    gradeQuestion(q2, q2Choice, "q2opts", "fb2", "ex2", "check2", 2);
+  });
+
+  document.getElementById("showModel").addEventListener("click", () => {
+    document.getElementById("model").classList.add("show");
+  });
+
+  // تصحيح السؤال المقالي تلقائيًا بمقارنة الإجابة بعناصر الإجابة النموذجية
+  document.getElementById("checkEssay").addEventListener("click", () => {
+    if (essayDone) return;
+    const text = essay.value.trim();
+    if (text.length < 10) {
+      fbEssay.textContent = "اكتب إجابتك أولًا قبل التحقق.";
+      fbEssay.className = "feedback bad";
+      return;
+    }
+    let score = 0;
+    const lines = rubricItems.map(item => {
+      const hit = item.test(text);
+      if (hit) score += item.points;
+      return `${hit ? "✔" : "✘"} ${item.label} (${hit ? item.points : 0} من ${item.points})`;
+    });
+    essayScored = Math.min(score, 6);
+    essayDone = true;
+    essay.disabled = true;
+    document.getElementById("checkEssay").disabled = true;
+    fbEssay.textContent = `درجة السؤال المقالي: ${essayScored} من 6`;
+    fbEssay.className = "feedback " + (essayScored >= 4 ? "ok" : "bad");
+    rubricBox.innerHTML = lines.join("<br>");
+    updateTotal();
+  });
+
+  function updateTotal() {
+    const total = q1Scored + q2Scored + essayScored;
+    totalScore.textContent = `مجموع النقاط: ${total} من 10`;
+  }
+
+  renderTools();
+  updateTotal();
+</script>
+<script src="config.js"></script><script src="shared.js"></script></body>
+</html>

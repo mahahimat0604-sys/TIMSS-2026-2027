@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>نشاط 4: دراسة تأثير درجة الحرارة على سرعة الذوبان</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Tahoma", "Segoe UI", sans-serif;
+    background-color: #000;
+    background-image:
+      linear-gradient(rgba(0,255,220,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,255,220,0.04) 1px, transparent 1px),
+      radial-gradient(circle at 20% 10%, rgba(0,200,180,0.08), transparent 40%),
+      radial-gradient(circle at 80% 90%, rgba(255,160,0,0.06), transparent 40%);
+    background-size: 40px 40px, 40px 40px, auto, auto;
+    color: #e8e8e8;
+    min-height: 100vh;
+    padding: 16px;
+  }
+  .container { max-width: 960px; margin: 0 auto; }
+  header {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+    gap: 12px; border: 1px solid #1f3b38; background: #050505;
+    padding: 14px 18px; border-radius: 12px; margin-bottom: 18px;
+    box-shadow: 0 0 18px rgba(0,255,220,0.08);
+  }
+  header h1 { font-size: 1.2rem; color: #5ff5e0; }
+  .stats { display: flex; gap: 14px; }
+  .stat {
+    background: #0d0d0d; border: 1px solid #2a2a2a; border-radius: 8px;
+    padding: 6px 14px; font-size: 0.95rem;
+  }
+  .stat span { color: #ffb84d; font-weight: bold; direction: ltr; display: inline-block; }
+  section {
+    background: rgba(10,10,10,0.92); border: 1px solid #222; border-radius: 12px;
+    padding: 18px; margin-bottom: 18px;
+  }
+  section h2 { font-size: 1.05rem; color: #5ff5e0; margin-bottom: 10px; }
+  p.instr { color: #bbb; line-height: 1.8; margin-bottom: 12px; }
+
+  /* Lab bench */
+  .lab {
+    display: flex; flex-wrap: wrap; gap: 18px; justify-content: space-around; align-items: flex-end;
+    background: linear-gradient(#111, #030303);
+    border: 1px solid #1d1d1d; border-radius: 10px; padding: 20px 10px 10px;
+  }
+  .beaker-wrap { text-align: center; width: 180px; }
+  .beaker {
+    position: relative; width: 150px; height: 180px; margin: 0 auto;
+    border: 3px solid #9fd8ff; border-top: none; border-radius: 6px 6px 18px 18px;
+    background: rgba(255,255,255,0.03); overflow: hidden;
+    transition: box-shadow 0.2s;
+  }
+  .beaker.over { box-shadow: 0 0 18px #5ff5e0; }
+  .water {
+    position: absolute; bottom: 0; left: 0; right: 0; height: 70%;
+    transition: background 0.5s;
+  }
+  .beaker[data-temp="cold"] .water { background: rgba(80,170,255,0.55); }
+  .beaker[data-temp="room"] .water { background: rgba(180,220,255,0.45); }
+  .beaker[data-temp="hot"]  .water { background: rgba(255,140,60,0.55); }
+  .tablet-in {
+    position: absolute; left: 50%; transform: translateX(-50%);
+    width: 40px; height: 40px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #fff, #bbb 60%, #777);
+    bottom: 10px; display: none;
+  }
+  .tablet-in.show { display: block; }
+  .bubbles { position: absolute; inset: 0; pointer-events: none; }
+  .bubbles i {
+    position: absolute; bottom: 0; width: 6px; height: 6px; border-radius: 50%;
+    background: rgba(255,255,255,0.7); opacity: 0;
+  }
+  .beaker.fizz .bubbles i { animation: rise 1.2s infinite linear; }
+  .bubbles i:nth-child(1){ left:30%; animation-delay:0s }
+  .bubbles i:nth-child(2){ left:50%; animation-delay:0.4s }
+  .bubbles i:nth-child(3){ left:70%; animation-delay:0.8s }
+  @keyframes rise {
+    0% { transform: translateY(0); opacity: 0; }
+    20% { opacity: 1; }
+    100% { transform: translateY(-120px); opacity: 0; }
+  }
+  .label { margin-top: 8px; font-size: 0.95rem; color: #ddd; }
+  .progress {
+    height: 8px; background: #1a1a1a; border-radius: 4px; margin-top: 6px; overflow: hidden;
+    border: 1px solid #2a2a2a;
+  }
+  .progress div { height: 100%; width: 0%; background: linear-gradient(90deg, #5ff5e0, #ffb84d); }
+  .status { font-size: 0.85rem; color: #999; margin-top: 4px; min-height: 1.2em; }
+
+  .tablet-source { text-align: center; width: 150px; }
+  .tablet-pile {
+    width: 70px; height: 70px; margin: 0 auto; border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #fff, #bbb 60%, #777);
+    cursor: grab; touch-action: none; box-shadow: 0 0 12px rgba(255,255,255,0.15);
+    display: flex; align-items: center; justify-content: center; color: #222; font-weight: bold;
+    user-select: none;
+  }
+  .tablet-pile.empty { opacity: 0.2; cursor: default; }
+  .ghost {
+    position: fixed; width: 56px; height: 56px; border-radius: 50%; pointer-events: none;
+    background: radial-gradient(circle at 35% 35%, #fff, #bbb 60%, #777);
+    transform: translate(-50%, -50%); z-index: 999; opacity: 0.9;
+  }
+
+  button {
+    font-family: inherit; cursor: pointer; border: 1px solid #5ff5e0;
+    background: #0b0b0b; color: #5ff5e0; padding: 8px 16px; border-radius: 8px; font-size: 0.95rem;
+  }
+  button:hover:not(:disabled) { background: #5ff5e0; color: #000; }
+  button:disabled { opacity: 0.35; cursor: not-allowed; }
+  button.small { padding: 4px 10px; font-size: 0.85rem; }
+
+  table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+  th, td { border: 1px solid #222; padding: 8px; text-align: center; font-size: 0.92rem; }
+  th { background: #0d0d0d; color: #ffb84d; }
+
+  .q { margin-bottom: 16px; }
+  .q h3 { font-size: 0.98rem; margin-bottom: 8px; color: #f0f0f0; }
+  .q label {
+    display: block; padding: 8px 10px; margin: 5px 0; border: 1px solid #242424;
+    border-radius: 8px; cursor: pointer; background: #080808;
+  }
+  .q label:hover { border-color: #5ff5e0; }
+  .q input[type="radio"] { margin-left: 8px; accent-color: #5ff5e0; }
+  .q .pts { color: #ffb84d; font-size: 0.85rem; }
+  textarea {
+    width: 100%; min-height: 130px; background: #050505; color: #eee;
+    border: 1px solid #2a2a2a; border-radius: 8px; padding: 10px; font-family: inherit; font-size: 0.95rem;
+    resize: vertical;
+  }
+  textarea:focus { outline: none; border-color: #5ff5e0; }
+  .feedback { margin-top: 8px; font-size: 0.9rem; line-height: 1.7; }
+  .feedback .explain {
+    margin-top: 6px; padding: 8px 10px; border-right: 3px solid #ffb84d;
+    background: #0a0a0a; color: #ccc;
+  }
+  .ok { color: #5ff5e0; }
+  .bad { color: #ff6b6b; }
+  .result {
+    text-align: center; padding: 16px; border: 1px dashed #5ff5e0; border-radius: 10px; display: none;
+  }
+  .result .total { font-size: 1.6rem; color: #ffb84d; font-weight: bold; direction: ltr; }
+  .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <h1>نشاط 4: دراسة تأثير درجة الحرارة على سرعة الذوبان</h1>
+    <div class="stats">
+      <div class="stat">الزمن: <span id="timer">00:00</span></div>
+      <div class="stat">النقاط: <span id="points">0</span> / 10</div>
+    </div>
+  </header>
+
+  <!-- Module 1: Lab experiment -->
+  <section id="lab-module">
+    <h2>الخطوة 1: التجربة</h2>
+    <p class="instr">
+      اسحب القرص الفوار وأفلته في كل كأس من الكؤوس الثلاثة. الكأس الأزرق ماء بارد، والكأس الأبيض ماء دافئ، والكأس البرتقالي ماء ساخن.
+      عند اكتمال ذوبان القرص اضغط زر التسجيل لتسجيل الزمن في الجدول.
+    </p>
+
+    <div class="lab">
+      <div class="tablet-source">
+        <div class="tablet-pile" id="tabletPile">3</div>
+        <div class="label">أقراص فوارة</div>
+      </div>
+
+      <div class="beaker-wrap">
+        <div class="beaker" id="beaker-cold" data-temp="cold">
+          <div class="water"></div>
+          <div class="tablet-in"></div>
+          <div class="bubbles"><i></i><i></i><i></i></div>
+        </div>
+        <div class="label">ماء بارد</div>
+        <div class="progress"><div></div></div>
+        <div class="status">لم يُوضع قرص</div>
+      </div>
+
+      <div class="beaker-wrap">
+        <div class="beaker" id="beaker-room" data-temp="room">
+          <div class="water"></div>
+          <div class="tablet-in"></div>
+          <div class="bubbles"><i></i><i></i><i></i></div>
+        </div>
+        <div class="label">ماء دافئ</div>
+        <div class="progress"><div></div></div>
+        <div class="status">لم يُوضع قرص</div>
+      </div>
+
+      <div class="beaker-wrap">
+        <div class="beaker" id="beaker-hot" data-temp="hot">
+          <div class="water"></div>
+          <div class="tablet-in"></div>
+          <div class="bubbles"><i></i><i></i><i></i></div>
+        </div>
+        <div class="label">ماء ساخن</div>
+        <div class="progress"><div></div></div>
+        <div class="status">لم يُوضع قرص</div>
+      </div>
+    </div>
+
+    <table id="resultTable">
+      <thead>
+        <tr><th>الكأس</th><th>درجة الحرارة</th><th>زمن الذوبان (ثانية)</th></tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+
+    <div class="actions">
+      <button id="resetBtn">إعادة التجربة</button>
+    </div>
+  </section>
+
+  <!-- Module 2: Assessment -->
+  <section id="assessment-module">
+    <h2>الخطوة 2: التقييم (10 نقاط)</h2>
+
+    <div class="q" data-type="mcq" data-points="2" data-correct="b"
+         data-explain="لأن الأقراص وُضعت في الوقت نفسه لتكون المقارنة عادلة، فيكون متغير درجة حرارة الماء هو العامل الوحيد الذي يختلف بين الكؤوس، وبذلك يمكن نسبة اختلاف زمن الذوبان إلى الحرارة.">
+      <h3>1) لماذا وُضعت الأقراص الفوارة في الكؤوس الثلاثة في الوقت نفسه؟ <span class="pts">(2 نقطة)</span></h3>
+      <label><input type="radio" name="q1" value="a"> لأن الماء البارد يحتاج إلى وقت أطول للتفاعل مع القرص</label>
+      <label><input type="radio" name="q1" value="b"> لكي تكون المقارنة عادلة، فيكون متغير درجة الحرارة هو الوحيد المختلف بين الكؤوس</label>
+      <label><input type="radio" name="q1" value="c"> لأن الأقراص تذوب بالسرعة نفسها في جميع أنواع الماء</label>
+      <label><input type="radio" name="q1" value="d"> لتوفير الوقت، فالتجربة تنتهي أسرع عند وضع الأقراص معاً</label>
+      <div class="feedback"></div>
+    </div>
+
+    <div class="q" data-type="mcq" data-points="2" data-correct="a"
+         data-explain="كلما ارتفعت درجة حرارة الماء زادت حركة جزيئاته، فتصطدم بالقرص بتكرار أكبر وقوة أكبر، فيذوب القرص في زمن أقل. لذلك تكون سرعة الذوبان أكبر في الماء الساخن.">
+      <h3>2) ماذا تستنتج من النتائج؟ <span class="pts">(2 نقطة)</span></h3>
+      <label><input type="radio" name="q2" value="a"> كلما ارتفعت درجة حرارة الماء قلّ زمن ذوبان القرص وزادت سرعة الذوبان</label>
+      <label><input type="radio" name="q2" value="b"> كلما ارتفعت درجة حرارة الماء زاد زمن ذوبان القرص</label>
+      <label><input type="radio" name="q2" value="c"> درجة حرارة الماء لا تؤثر في سرعة ذوبان القرص</label>
+      <label><input type="radio" name="q2" value="d"> الماء البارد يذيب القرص بسرعة أكبر من الماء الساخن</label>
+      <div class="feedback"></div>
+    </div>
+
+    <div class="q" data-type="essay" data-points="6">
+      <h3>3) ما أثر درجة الحرارة في سرعة ذوبان القرص الفوار؟ فسّر إجابتك علمياً، واقترح طريقة للتحقق من ذلك. <span class="pts">(6 نقاط)</span></h3>
+      <textarea id="essayAnswer" placeholder="اكتب إجابتك هنا..."></textarea>
+      <div class="feedback"></div>
+    </div>
+
+    <div class="actions">
+      <button id="gradeBtn">تصحيح وإنهاء</button>
+    </div>
+
+    <div class="result" id="resultBox">
+      <p>مجموع نقاطك</p>
+      <div class="total" id="finalTotal">0 / 10</div>
+      <p id="resultNote"></p>
+    </div>
+  </section>
+
+</div>
+
+<script>
+/* ======================================================
+   Shared Engine: timer, points, drag and drop, grading
+   ====================================================== */
+const Engine = (() => {
+  let startTime = null;
+  let interval = null;
+  let points = 0;
+
+  function fmt(sec) {
+    const m = String(Math.floor(sec / 60)).padStart(2, '0');
+    const s = String(Math.floor(sec % 60)).padStart(2, '0');
+    return m + ':' + s;
+  }
+
+  function startTimer() {
+    if (startTime !== null) return;
+    startTime = Date.now();
+    interval = setInterval(() => {
+      document.getElementById('timer').textContent = fmt((Date.now() - startTime) / 1000);
+    }, 250);
+  }
+
+  function resetTimer() {
+    clearInterval(interval);
+    startTime = null;
+    document.getElementById('timer').textContent = '00:00';
+  }
+
+  function setPoints(value) {
+    points = value;
+    document.getElementById('points').textContent = points;
+  }
+
+  function getPoints() { return points; }
+
+  // Normalize Arabic text for keyword matching
+  function normalize(text) {
+    return text
+      .replace(/[\u064B-\u0652\u0640]/g, '')
+      .replace(/[إأآ]/g, 'ا')
+      .replace(/ة/g, 'ه')
+      .replace(/ى/g, 'ي')
+      .replace(/ؤ/g, 'و')
+      .replace(/ئ/g, 'ي')
+      .toLowerCase();
+  }
+
+  // Drag and drop using pointer events (mouse and touch)
+  function makeDraggable(source, onDrop, dropTargets) {
+    source.addEventListener('pointerdown', (e) => {
+      if (source.classList.contains('empty')) return;
+      e.preventDefault();
+      const ghost = document.createElement('div');
+      ghost.className = 'ghost';
+      document.body.appendChild(ghost);
+      const move = (ev) => {
+        ghost.style.left = ev.clientX + 'px';
+        ghost.style.top = ev.clientY + 'px';
+        dropTargets.forEach(t => {
+          const r = t.getBoundingClientRect();
+          const inside = ev.clientX >= r.left && ev.clientX <= r.right &&
+                         ev.clientY >= r.top && ev.clientY <= r.bottom;
+          t.classList.toggle('over', inside);
+        });
+      };
+      const up = (ev) => {
+        document.removeEventListener('pointermove', move);
+        document.removeEventListener('pointerup', up);
+        ghost.remove();
+        dropTargets.forEach(t => t.classList.remove('over'));
+        const target = dropTargets.find(t => {
+          const r = t.getBoundingClientRect();
+          return ev.clientX >= r.left && ev.clientX <= r.right &&
+                 ev.clientY >= r.top && ev.clientY <= r.bottom;
+        });
+        if (target) onDrop(target);
+      };
+      document.addEventListener('pointermove', move);
+      document.addEventListener('pointerup', up);
+      move(e);
+    });
+  }
+
+  // Grade an essay by keyword groups; each group is worth `pointsEach`
+  function gradeEssay(text, groups, pointsEach) {
+    const t = normalize(text);
+    const details = [];
+    let score = 0;
+    groups.forEach(g => {
+      const hits = g.test(t);
+      if (hits) score += pointsEach;
+      details.push({ label: g.label, passed: hits });
+    });
+    return { score, details };
+  }
+
+  // Grade a multiple-choice question
+  function gradeMCQ(selectedValue, correctValue, points) {
+    return selectedValue === correctValue ? points : 0;
+  }
+
+  return {
+    startTimer, resetTimer, setPoints, getPoints,
+    normalize, makeDraggable, gradeEssay, gradeMCQ, fmt
+  };
+})();
+
+/* ======================================================
+   Module: Dissolution rate vs temperature (independent)
+   ====================================================== */
+const DissolutionModule = (() => {
+  // Simulated dissolution times in seconds (faster at higher temperature)
+  const config = {
+    cold: { duration: 40, label: 'ماء بارد' },
+    room: { duration: 20, label: 'ماء دافئ' },
+    hot:  { duration: 8,  label: 'ماء ساخن' }
+  };
+
+  const state = {};
+  let tabletsLeft = 3;
+  let lastFrame = null;
+  let animId = null;
+
+  const pile = document.getElementById('tabletPile');
+
+  function init() {
+    Object.keys(config).forEach(key => {
+      state[key] = { hasTablet: false, progress: 0, done: false, recorded: false };
+    });
+    tabletsLeft = 3;
+    pile.textContent = tabletsLeft;
+    pile.classList.remove('empty');
+    lastFrame = null;
+
+    document.querySelectorAll('.beaker').forEach(b => {
+      b.classList.remove('fizz', 'over');
+      b.querySelector('.tablet-in').classList.remove('show');
+    });
+    document.querySelectorAll('.beaker-wrap').forEach(w => {
+      w.querySelector('.progress div').style.width = '0%';
+      w.querySelector('.status').textContent = 'لم يُوضع قرص';
+    });
+    document.querySelector('#resultTable tbody').innerHTML = '';
+  }
+
+  function dropInto(beaker) {
+    const key = beaker.dataset.temp;
+    if (state[key].hasTablet || tabletsLeft <= 0) return;
+    state[key].hasTablet = true;
+    tabletsLeft--;
+    pile.textContent = tabletsLeft;
+    if (tabletsLeft === 0) pile.classList.add('empty');
+
+    beaker.querySelector('.tablet-in').classList.add('show');
+    beaker.classList.add('fizz');
+    beaker.closest('.beaker-wrap').querySelector('.status').textContent = 'جارٍ الذوبان...';
+
+    Engine.startTimer();
+    if (!animId) {
+      lastFrame = performance.now();
+      animId = requestAnimationFrame(tick);
+    }
+  }
+
+  function tick(now) {
+    const dt = (now - lastFrame) / 1000;
+    lastFrame = now;
+    let anyActive = false;
+
+    Object.keys(config).forEach(key => {
+      const s = state[key];
+      if (!s.hasTablet || s.done) return;
+      s.progress = Math.min(1, s.progress + dt / config[key].duration);
+      const wrap = document.getElementById('beaker-' + key).closest('.beaker-wrap');
+      wrap.querySelector('.progress div').style.width = (s.progress * 100) + '%';
+      if (s.progress >= 1) {
+        s.done = true;
+        const beaker = document.getElementById('beaker-' + key);
+        beaker.classList.remove('fizz');
+        beaker.querySelector('.tablet-in').classList.remove('show');
+        wrap.querySelector('.status').textContent = 'اكتمل الذوبان';
+        addRecordButton(key, wrap);
+      } else {
+        anyActive = true;
+      }
+    });
+
+    animId = anyActive ? requestAnimationFrame(tick) : null;
+    if (!anyActive) lastFrame = null;
+  }
+
+  function addRecordButton(key, wrap) {
+    const status = wrap.querySelector('.status');
+    const btn = document.createElement('button');
+    btn.className = 'small';
+    btn.textContent = 'سجّل الزمن';
+    btn.addEventListener('click', () => {
+      if (state[key].recorded) return;
+      state[key].recorded = true;
+      btn.disabled = true;
+      const row = document.createElement('tr');
+      const tempLevel = key === 'cold' ? 'منخفضة' : (key === 'room' ? 'متوسطة' : 'مرتفعة');
+      row.innerHTML = `<td>${config[key].label}</td><td>${tempLevel}</td><td>${config[key].duration}</td>`;
+      document.querySelector('#resultTable tbody').appendChild(row);
+    });
+    status.appendChild(document.createElement('br'));
+    status.appendChild(btn);
+  }
+
+  // Wire drag and drop
+  Engine.makeDraggable(pile, dropInto, Array.from(document.querySelectorAll('.beaker')));
+
+  document.getElementById('resetBtn').addEventListener('click', () => {
+    if (animId) cancelAnimationFrame(animId);
+    animId = null;
+    Engine.resetTimer();
+    init();
+  });
+
+  init();
+  return { config };
+})();
+
+/* ======================================================
+   Module: Assessment (2 MCQ x 2 points + essay x 6 points)
+   ====================================================== */
+const AssessmentModule = (() => {
+  // Keyword groups for the essay (matched on normalized text)
+  const essayGroups = [
+    {
+      label: 'ذكر أثر الحرارة في السرعة',
+      test: t => t.includes('حراره') && (t.includes('اسرع') || t.includes('سرعه') || t.includes('يزداد') || t.includes('تزداد') || t.includes('يزيد') || t.includes('تزيد') || t.includes('يقل') || t.includes('تقل'))
+    },
+    {
+      label: 'التفسير العلمي (حركة الجزيئات والاصطدام)',
+      test: t => (t.includes('جزيء') || t.includes('جسيم') || t.includes('جزيئات')) &&
+                 (t.includes('حركه') || t.includes('تتحرك') || t.includes('تحرك') || t.includes('يتحرك')) &&
+                 (t.includes('اصطدام') || t.includes('تصطدم') || t.includes('يصطدم') || t.includes('تصادم'))
+    },
+    {
+      label: 'طريقة التحقق (تكرار التجربة أو المقارنة وقياس الزمن)',
+      test: t => (t.includes('كرر') || t.includes('تكرار') || t.includes('قارن') || t.includes('مقارنه') || t.includes('قياس') || t.includes('سجل')) &&
+                 (t.includes('زمن') || t.includes('ثانيه') || t.includes('وقت') || t.includes('ثوان'))
+    }
+  ];
+
+  const essayEl = document.getElementById('essayAnswer');
+  const gradeBtn = document.getElementById('gradeBtn');
+
+  // Clear previous feedback when the student changes an answer
+  document.querySelectorAll('.q[data-type="mcq"]').forEach(q => {
+    q.querySelectorAll('input[type="radio"]').forEach(r => {
+      r.addEventListener('change', () => {
+        q.querySelector('.feedback').innerHTML = '';
+      });
+    });
+  });
+
+  gradeBtn.addEventListener('click', () => {
+    let total = 0;
+
+    // MCQs: 2 points each, with correction and explanation
+    document.querySelectorAll('.q[data-type="mcq"]').forEach(q => {
+      const name = q.querySelector('input[type="radio"]').name;
+      const selected = document.querySelector(`input[name="${name}"]:checked`);
+      const pts = parseInt(q.dataset.points, 10);
+      const correct = q.dataset.correct;
+      const correctText = q.querySelector(`input[value="${correct}"]`).parentElement.textContent.trim();
+      const fb = q.querySelector('.feedback');
+
+      if (!selected) {
+        fb.innerHTML = `<span class="bad">لم تُجب عن هذا السؤال (+0)</span>
+          <div class="explain"><strong>الإجابة الصحيحة:</strong> ${correctText}<br>${q.dataset.explain}</div>`;
+        return;
+      }
+
+      const earned = Engine.gradeMCQ(selected.value, correct, pts);
+      total += earned;
+      fb.innerHTML = earned
+        ? `<span class="ok">إجابة صحيحة (+${earned})</span>
+           <div class="explain">${q.dataset.explain}</div>`
+        : `<span class="bad">إجابة غير صحيحة (+0)</span>
+           <div class="explain"><strong>الإجابة الصحيحة:</strong> ${correctText}<br>${q.dataset.explain}</div>`;
+    });
+
+    // Essay: 3 criteria, 2 points each
+    const essayText = essayEl.value.trim();
+    const essayFb = document.querySelector('.q[data-type="essay"] .feedback');
+    if (essayText.length === 0) {
+      essayFb.innerHTML = '<span class="bad">لم تكتب إجابة المقال (+0)</span>';
+    } else {
+      const result = Engine.gradeEssay(essayText, essayGroups, 2);
+      total += result.score;
+      essayFb.innerHTML = result.details.map(d =>
+        `<div class="${d.passed ? 'ok' : 'bad'}">${d.passed ? '✔' : '✘'} ${d.label} (${d.passed ? '+2' : '+0'})</div>`
+      ).join('') + `<div>مجموع المقال: ${result.score} / 6</div>`;
+    }
+
+    Engine.setPoints(total);
+    document.getElementById('finalTotal').textContent = total + ' / 10';
+    document.getElementById('resultNote').textContent =
+      total >= 8 ? 'أداء ممتاز، أحسنت.' : (total >= 5 ? 'أداء جيد، راجع التفسير العلمي للمقال.' : 'راجع التجربة وأعد المحاولة.');
+    document.getElementById('resultBox').style.display = 'block';
+  });
+})();
+</script>
+<script src="config.js"></script><script src="shared.js"></script></body>
+</html>

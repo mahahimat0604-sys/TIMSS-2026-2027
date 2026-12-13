@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>المختبر الافتراضي: القوة المغناطيسية</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: Tahoma, Arial, sans-serif; color: #e8f4f2; min-height: 100vh; padding: 20px;
+    background-color: #050708;
+    background-image:
+      linear-gradient(rgba(0,255,200,0.05) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,255,200,0.05) 1px, transparent 1px),
+      radial-gradient(ellipse at center, #0d1a1c 0%, #000 75%);
+    background-size: 40px 40px, 40px 40px, 100% 100%;
+  }
+  .container { max-width: 1000px; margin: 0 auto; }
+  h1 { color: #5ff5d8; text-align: center; margin-bottom: 4px; }
+  .subtitle { text-align: center; color: #8fb3ae; margin-top: 0; }
+  h2 { color: #5ff5d8; border-bottom: 1px solid #1f4a45; padding-bottom: 6px; }
+  .card { background: rgba(8,16,18,0.92); border: 1px solid #1f4a45; border-radius: 12px; padding: 18px; margin-bottom: 20px; }
+  .lab { display: grid; grid-template-columns: 180px 1fr; gap: 14px; }
+  @media (max-width: 720px) { .lab { grid-template-columns: 1fr; } }
+
+  /* الجانب: المواد */
+  .side { background: #0a1517; border: 1px solid #2d6b65; border-radius: 10px; padding: 10px; }
+  .side h3 { margin: 0 0 8px; font-size: 16px; color: #5ff5d8; text-align: center; }
+  .item {
+    background: linear-gradient(180deg, #1a3536, #0f2223); border: 2px solid #2d6b65; border-radius: 10px;
+    padding: 9px; margin-bottom: 8px; text-align: center; cursor: grab; user-select: none; touch-action: none;
+  }
+  .item:hover { border-color: #5ff5d8; }
+  .item.magnet { border-color: #e05a5a; }
+
+  /* الطاولة */
+  .table {
+    position: relative; height: 340px; border-radius: 10px; overflow: hidden;
+    border: 2px solid #2d6b65;
+    background:
+      linear-gradient(180deg, rgba(255,255,255,0.03), rgba(0,0,0,0.4)),
+      repeating-linear-gradient(90deg, #0c1618 0 38px, #0a1315 38px 40px);
+    box-shadow: inset 0 0 60px rgba(0,0,0,0.8);
+  }
+  .zone {
+    position: absolute; left: 25%; top: 25%; width: 50%; height: 50%;
+    border: 1px dashed rgba(95,245,216,0.35); border-radius: 50%; pointer-events: none;
+  }
+  .zone span { position: absolute; top: -22px; width: 100%; text-align: center; font-size: 12px; color: #5ff5d8; }
+  .tblItem {
+    position: absolute; font-size: 14px; background: #142a2b; border: 1px solid #2d6b65; border-radius: 8px;
+    padding: 6px 10px; cursor: move; user-select: none; touch-action: none; transform: translate(-50%, -50%);
+  }
+  .tblItem.attracted { border-color: #7CFC9A; box-shadow: 0 0 10px rgba(124,252,154,0.4); }
+  .obsLog { margin-top: 10px; background: #050b0c; border: 1px solid #1f4a45; border-radius: 8px; padding: 10px; min-height: 60px; line-height: 1.8; }
+
+  /* الخطوات */
+  .steps { list-style: none; padding: 0; margin: 0 0 12px; }
+  .steps li { padding: 8px 12px; border-radius: 8px; margin-bottom: 6px; background: #0b1a1c; border: 1px solid #1f4a45; color: #6c8c88; }
+  .steps li.active { color: #e8f4f2; border-color: #5ff5d8; }
+  .steps li.done { color: #7CFC9A; border-color: #2d6b65; }
+  .steps li.done::before { content: "✔ "; }
+
+  .bins { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+  .bin { min-height: 90px; border: 2px dashed #5ff5d8; border-radius: 10px; padding: 8px; background: rgba(95,245,216,0.04); }
+  .bin h3 { margin: 2px 0 6px; text-align: center; font-size: 15px; color: #5ff5d8; }
+  .bin.hover { background: rgba(95,245,216,0.18); }
+  .bin .item { margin: 4px 0; padding: 5px; font-size: 14px; cursor: default; }
+
+  .lock { opacity: 0.45; pointer-events: none; }
+  .sim-area { position: relative; height: 200px; border: 1px solid #1f4a45; border-radius: 10px; background: #050b0c; overflow: hidden; }
+  .simMagnet { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); font-size: 40px; }
+  .simClip { position: absolute; top: 50%; font-size: 24px; transform: translateY(-50%); transition: left 0.6s ease; }
+  input[type=range] { width: 100%; }
+  .readout { font-size: 18px; margin-top: 8px; text-align: center; }
+
+  .question { margin-bottom: 16px; }
+  .question label { display: block; padding: 6px 4px; cursor: pointer; }
+  .btn { padding: 10px 22px; font-size: 16px; border: none; border-radius: 8px; background: #2d9c8f; color: #fff; cursor: pointer; margin-top: 8px; }
+  .btn:hover { background: #3cc2b1; }
+  textarea { width: 100%; min-height: 130px; padding: 10px; font-size: 16px; border-radius: 8px; background: #050b0c; color: #e8f4f2; border: 1px solid #2d6b65; }
+  .feedback { margin-top: 10px; line-height: 1.8; }
+  .ok { color: #7CFC9A; }
+  .bad { color: #ff7b7b; }
+  .total { font-size: 20px; font-weight: bold; color: #5ff5d8; margin-top: 12px; }
+  table.data { width: 100%; border-collapse: collapse; margin: 10px 0; }
+  table.data th, table.data td { border: 1px solid #1f4a45; padding: 8px; text-align: center; }
+  table.data th { background: #142a2b; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>المختبر الافتراضي: القوة المغناطيسية</h1>
+  <p class="subtitle">اتبع الخطوات بالترتيب، واسحب المواد من الجانب إلى الطاولة</p>
+
+  <section class="card">
+    <h2>التجربة</h2>
+    <ul class="steps" id="steps">
+      <li id="st1" class="active">1. ضع المغناطيس في وسط الطاولة.</li>
+      <li id="st2">2. قرّب المسمار الحديدي من المغناطيس، ولاحظ ما يحدث.</li>
+      <li id="st3">3. جرّب بقية المواد واحدة تلو الأخرى، ولاحظ النتيجة لكل مادة.</li>
+      <li id="st4">4. صنّف المواد: اسحبها إلى صندوق "تنجذب" أو "لا تنجذب".</li>
+      <li id="st5">5. استخدم المحاكاة: غيّر المسافة بين المغناطيس والمشابك، ولاحظ عدد المشابك المنجذبة.</li>
+    </ul>
+
+    <div class="lab">
+      <div class="side">
+        <h3>المواد</h3>
+        <div class="item magnet" data-name="مغناطيس" data-type="magnet">🧲 مغناطيس</div>
+        <div class="item" data-name="مسمار حديد" data-type="mat">🔩 مسمار حديد</div>
+        <div class="item" data-name="مشبك ورق" data-type="mat">📎 مشبك ورق</div>
+        <div class="item" data-name="ملعقة بلاستيكية" data-type="mat">🥄 ملعقة بلاستيكية</div>
+        <div class="item" data-name="ممحاة" data-type="mat">🧽 ممحاة</div>
+        <div class="item" data-name="ورقة ألومنيوم" data-type="mat">🪙 ورقة ألومنيوم</div>
+        <div class="item" data-name="قطعة قماش" data-type="mat">🧵 قطعة قماش</div>
+      </div>
+      <div>
+        <div class="table" id="table"><div class="zone"><span>منطقة الوسط</span></div></div>
+        <div class="obsLog" id="obsLog">ابدأ بوضع المغناطيس في وسط الطاولة.</div>
+      </div>
+    </div>
+
+    <div class="bins lock" id="sortArea">
+      <div class="bin" data-bin="yes"><h3>تنجذب</h3></div>
+      <div class="bin" data-bin="no"><h3>لا تنجذب</h3></div>
+    </div>
+    <button class="btn lock" id="checkSort">تحقق من التصنيف</button>
+    <div class="feedback" id="sortFeedback"></div>
+  </section>
+
+  <section class="card">
+    <h2>المحاكاة: تأثير المسافة</h2>
+    <div class="sim-area" id="simArea"><div class="simMagnet">🧲</div></div>
+    <div style="margin-top:10px">
+      <label for="distance">المسافة: <span id="distVal">1</span> سم</label>
+      <input type="range" id="distance" min="1" max="10" step="1" value="1">
+      <div class="readout">عدد المشابك المنجذبة: <strong id="clipCount">0</strong></div>
+    </div>
+  </section>
+
+  <section class="card lock" id="questionsCard">
+    <h2>التقييم (10 درجات)</h2>
+
+    <div class="question">
+      <p><strong>السؤال الأول (درجتان):</strong> أي المواد الآتية تنجذب إلى المغناطيس؟</p>
+      <label><input type="radio" name="q1" value="a"> ورقة ألومنيوم</label>
+      <label><input type="radio" name="q1" value="b"> ملعقة بلاستيكية</label>
+      <label><input type="radio" name="q1" value="c"> مسمار حديد</label>
+      <label><input type="radio" name="q1" value="d"> ممحاة</label>
+      <button class="btn" data-check="q1">تصحيح</button>
+      <div class="feedback" id="fb-q1"></div>
+    </div>
+
+    <div class="question">
+      <p><strong>السؤال الثاني (درجتان):</strong> ما الاستنتاج الصحيح حول المواد التي تنجذب إلى المغناطيس؟</p>
+      <label><input type="radio" name="q2" value="a"> كل المواد المعدنية تنجذب إلى المغناطيس</label>
+      <label><input type="radio" name="q2" value="b"> المواد التي تنجذب تحتوي غالباً على الحديد</label>
+      <label><input type="radio" name="q2" value="c"> المغناطيس يجذب كل المواد الصلبة</label>
+      <label><input type="radio" name="q2" value="d"> المغناطيس يجذب الخشب والبلاستيك</label>
+      <label><input type="radio" name="q2" value="e"> لون المادة هو الذي يحدد انجذابها للمغناطيس</label>
+      <button class="btn" data-check="q2">تصحيح</button>
+      <div class="feedback" id="fb-q2"></div>
+    </div>
+
+    <div class="question">
+      <p><strong>السؤال الثالث المقالي (6 درجات):</strong>
+        أجرى أحمد تجربة لاختبار تأثير المسافة في القوة المغناطيسية، فقرّب مغناطيسًا من مشابك الورق، ثم أبعده تدريجيًا،
+        ولاحظ اختلاف عدد المشابك التي انجذبت إليه عند كل مسافة.</p>
+      <table class="data">
+        <tr><th>المسافة (سم)</th><th>1</th><th>3</th><th>5</th><th>7</th></tr>
+        <tr><th>عدد المشابك المنجذبة</th><th>8</th><th>5</th><th>2</th><th>0</th></tr>
+      </table>
+      <p>اكتب استنتاجاً علمياً يوضح العلاقة بين المسافة وقوة الجذب المغناطيسي، مستنداً إلى نتائج التجربة.</p>
+      <textarea id="essay" placeholder="اكتب استنتاجك هنا..."></textarea>
+      <button class="btn" data-check="q3">تصحيح الاستنتاج</button>
+      <div class="feedback" id="fb-q3"></div>
+    </div>
+
+    <div class="total" id="totalScore">مجموع الدرجات: 0 من 10</div>
+  </section>
+</div>
+
+<script>
+  // ---------- أدوات مشتركة ----------
+  function normalizeArabic(t) {
+    return t.replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآ]/g, 'ا')
+      .replace(/ة/g, 'ه').replace(/ى/g, 'ي').toLowerCase();
+  }
+  const hasAny = (text, list) => list.some(k => text.includes(normalizeArabic(k)));
+
+  const MATERIALS = {
+    'مسمار حديد': { magnetic: true, icon: '🔩' },
+    'مشبك ورق': { magnetic: true, icon: '📎' },
+    'ملعقة بلاستيكية': { magnetic: false, icon: '🥄' },
+    'ممحاة': { magnetic: false, icon: '🧽' },
+    'ورقة ألومنيوم': { magnetic: false, icon: '🪙' },
+    'قطعة قماش': { magnetic: false, icon: '🧵' }
+  };
+  const ATTRACT_RANGE = 130; // بكسل: مسافة الجذب على الطاولة
+
+  // ---------- الحالة ----------
+  const state = { magnetPlaced: false, magnetCentered: false, tested: new Set(), sorted: new Map(), simUsed: false };
+  const table = document.getElementById('table');
+  const obsLog = document.getElementById('obsLog');
+  let magnetEl = null;
+  const tableItems = []; // {el, name}
+
+  function log(msg, cls = '') { obsLog.innerHTML = `<div class="${cls}">${msg}</div>`; }
+  function setStep(n) {
+    for (let i = 1; i <= 5; i++) {
+      const li = document.getElementById('st' + i);
+      li.classList.toggle('done', i < n);
+      li.classList.toggle('active', i === n);
+    }
+  }
+  function markDone(n) {
+    const li = document.getElementById('st' + n);
+    li.classList.add('done'); li.classList.remove('active');
+  }
+
+  // ---------- السحب والإفلات ----------
+  // السحب من الجانب ينشئ نسخة على الطاولة أو يضع المادة في الصندوق
+  document.querySelectorAll('.side .item').forEach(el => {
+    el.addEventListener('pointerdown', e => startFromSide(e, el));
+  });
+
+  function startFromSide(e, el) {
+    e.preventDefault();
+    const ghost = el.cloneNode(true);
+    ghost.style.position = 'fixed'; ghost.style.pointerEvents = 'none'; ghost.style.opacity = '0.85';
+    ghost.style.width = el.offsetWidth + 'px'; ghost.style.zIndex = 999;
+    document.body.appendChild(ghost);
+    const move = ev => {
+      ghost.style.left = (ev.clientX - 50) + 'px'; ghost.style.top = (ev.clientY - 18) + 'px';
+      document.querySelectorAll('.bin').forEach(b => b.classList.remove('hover'));
+      const t = document.elementFromPoint(ev.clientX, ev.clientY);
+      const b = t && t.closest('.bin'); if (b) b.classList.add('hover');
+    };
+    const up = ev => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      ghost.remove();
+      document.querySelectorAll('.bin').forEach(b => b.classList.remove('hover'));
+      const t = document.elementFromPoint(ev.clientX, ev.clientY);
+      const bin = t && t.closest('.bin');
+      const rect = table.getBoundingClientRect();
+      const inTable = ev.clientX > rect.left && ev.clientX < rect.right && ev.clientY > rect.top && ev.clientY < rect.bottom;
+      if (bin && bin.closest('#sortArea')) { sortItem(el.dataset.name, bin); return; }
+      if (inTable) placeOnTable(el, ev.clientX - rect.left, ev.clientY - rect.top);
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+    move(e);
+  }
+
+  // وضع عنصر على الطاولة
+  function placeOnTable(sourceEl, x, y) {
+    const name = sourceEl.dataset.name;
+    if (sourceEl.dataset.type === 'magnet') {
+      if (magnetEl) { magnetEl.remove(); }
+      magnetEl = makeTableItem('🧲 مغناطيس', 'magnet', x, y);
+      state.magnetPlaced = true;
+      const rect = table.getBoundingClientRect();
+      const cx = magnetEl.offsetLeft, cy = magnetEl.offsetTop;
+      const W = rect.width, H = rect.height;
+      state.magnetCentered = Math.abs(cx - W / 2) < W * 0.25 && Math.abs(cy - H / 2) < H * 0.25;
+      if (state.magnetCentered) {
+        log('تم وضع المغناطيس في وسط الطاولة. الآن قرّب المسمار الحديدي منه ولاحظ ما يحدث.', 'ok');
+        markDone(1); setStep(2);
+      } else {
+        log('ضع المغناطيس في منطقة الوسط المتقطعة.', 'bad');
+      }
+      tableItems.forEach(recheckAttraction);
+      return;
+    }
+    const item = makeTableItem(MATERIALS[name].icon + ' ' + name, name, x, y);
+    const obj = { el: item, name };
+    tableItems.push(obj);
+    testItem(obj);
+  }
+
+  function makeTableItem(text, name, x, y) {
+    const el = document.createElement('div');
+    el.className = 'tblItem';
+    el.textContent = text;
+    el.style.left = x + 'px'; el.style.top = y + 'px';
+    table.appendChild(el);
+    makeMovable(el, name);
+    return el;
+  }
+
+  // تحريك العناصر داخل الطاولة
+  function makeMovable(el, name) {
+    el.addEventListener('pointerdown', e => {
+      e.preventDefault();
+      el.setPointerCapture(e.pointerId);
+      const rect = table.getBoundingClientRect();
+      const move = ev => {
+        const x = Math.min(Math.max(ev.clientX - rect.left, 20), rect.width - 20);
+        const y = Math.min(Math.max(ev.clientY - rect.top, 20), rect.height - 20);
+        el.style.left = x + 'px'; el.style.top = y + 'px';
+      };
+      const up = () => {
+        el.removeEventListener('pointermove', move);
+        el.removeEventListener('pointerup', up);
+        if (el === magnetEl) {
+          const W = rect.width, H = rect.height;
+          state.magnetCentered = Math.abs(el.offsetLeft - W / 2) < W * 0.25 && Math.abs(el.offsetTop - H / 2) < H * 0.25;
+          tableItems.forEach(recheckAttraction);
+        } else {
+          const obj = tableItems.find(o => o.el === el);
+          if (obj) testItem(obj);
+        }
+      };
+      el.addEventListener('pointermove', move);
+      el.addEventListener('pointerup', up);
+    });
+  }
+
+  // ---------- المحاكاة الافتراضية للجذب ----------
+  function distanceToMagnet(el) {
+    if (!magnetEl) return Infinity;
+    const dx = el.offsetLeft - magnetEl.offsetLeft, dy = el.offsetTop - magnetEl.offsetTop;
+    return Math.sqrt(dx * dx + dy * dy);
+  }
+
+  function testItem(obj) {
+    const info = MATERIALS[obj.name];
+    const d = distanceToMagnet(obj.el);
+    if (!magnetEl) {
+      log(`لا يوجد مغناطيس على الطاولة بعد. ضع المغناطيس أولاً.`, 'bad');
+      return;
+    }
+    if (info.magnetic && d < ATTRACT_RANGE) {
+      // ينجذب إلى المغناطيس ويلتصق بجانبه
+      obj.el.style.transition = 'left 0.5s ease, top 0.5s ease';
+      obj.el.style.left = (magnetEl.offsetLeft + 80) + 'px';
+      obj.el.style.top = magnetEl.offsetTop + 'px';
+      obj.el.classList.add('attracted');
+      setTimeout(() => { obj.el.style.transition = ''; }, 600);
+      log(`✔ انجذب <strong>${obj.name}</strong> إلى المغناطيس، لأنه يحتوي على الحديد.`, 'ok');
+      obj.attracted = true;
+    } else {
+      obj.el.classList.remove('attracted');
+      obj.attracted = false;
+      if (info.magnetic) log(`لم ينجذب <strong>${obj.name}</strong> لأنه بعيد عن المغناطيس، فقرّبه أكثر.`, 'bad');
+      else log(`لم ينجذب <strong>${obj.name}</strong> إلى المغناطيس، لأنه لا يحتوي على الحديد.`);
+    }
+    state.tested.add(obj.name);
+    if (obj.name === 'مسمار حديد' && obj.attracted) { markDone(2); setStep(3); }
+    if (state.tested.size === Object.keys(MATERIALS).length) {
+      markDone(3); setStep(4);
+      document.getElementById('sortArea').classList.remove('lock');
+      document.getElementById('checkSort').classList.remove('lock');
+    }
+  }
+
+  function recheckAttraction(obj) {
+    if (!magnetEl) return;
+    if (MATERIALS[obj.name].magnetic && distanceToMagnet(obj.el) < ATTRACT_RANGE) {
+      obj.el.classList.add('attracted');
+    } else if (obj.el) {
+      obj.el.classList.remove('attracted');
+    }
+  }
+
+  // ---------- التصنيف ----------
+  function sortItem(name, bin) {
+    state.sorted.set(name, bin.dataset.bin);
+    const node = document.createElement('div');
+    node.className = 'item'; node.textContent = MATERIALS[name].icon + ' ' + name;
+    bin.appendChild(node);
+    document.getElementById('sortFeedback').textContent = '';
+  }
+
+  document.getElementById('checkSort').addEventListener('click', () => {
+    const fb = document.getElementById('sortFeedback');
+    const names = Object.keys(MATERIALS);
+    if (state.sorted.size < names.length) {
+      fb.innerHTML = '<span class="bad">اسحب كل المواد إلى الصناديق أولاً.</span>'; return;
+    }
+    let correct = 0; const wrong = [];
+    names.forEach(n => {
+      const expected = MATERIALS[n].magnetic ? 'yes' : 'no';
+      if (state.sorted.get(n) === expected) correct++;
+      else wrong.push(n);
+    });
+    fb.innerHTML = `<div class="ok">أصبت في ${correct} من ${names.length} مواد.</div>` +
+      (wrong.length ? `<div class="bad">راجع: ${wrong.join('، ')}. تذكر أن المغناطيس يجذب المواد التي تحتوي على الحديد.</div>` : '');
+    if (wrong.length === 0) { markDone(4); setStep(5); }
+    document.getElementById('questionsCard').classList.remove('lock');
+  });
+
+  // ---------- المحاكاة: المسافة ----------
+  const simArea = document.getElementById('simArea');
+  const distance = document.getElementById('distance');
+  function clipsForDistance(d) { return Math.max(0, Math.round(9 - d * 1.1)); }
+  function renderSim() {
+    const d = Number(distance.value);
+    document.getElementById('distVal').textContent = d;
+    const count = clipsForDistance(d);
+    document.getElementById('clipCount').textContent = count;
+    simArea.querySelectorAll('.simClip').forEach(c => c.remove());
+    for (let i = 0; i < 9; i++) {
+      const clip = document.createElement('div');
+      clip.className = 'simClip'; clip.textContent = '📎';
+      const attracted = i < count;
+      clip.style.left = (attracted ? 100 + i * 14 : 300 + (i - count) * 40) + 'px';
+      clip.style.top = (i % 2 ? '35%' : '65%');
+      simArea.appendChild(clip);
+    }
+    state.simUsed = true;
+    if (document.getElementById('st5').classList.contains('active')) { markDone(5); }
+  }
+  distance.addEventListener('input', renderSim);
+  renderSim();
+
+  // ---------- التقييم ----------
+  const ANSWERS = { q1: 'c', q2: 'b' };
+  const EXPLAIN = {
+    q1: 'الإجابة: مسمار الحديد. المغناطيس يجذب المواد التي تحتوي على الحديد، أما الألومنيوم والبلاستيك والخشب فلا تنجذب.',
+    q2: 'الإجابة: المواد التي تنجذب تحتوي غالباً على الحديد. ليست كل المواد المعدنية تنجذب، فالألومنيوم معدن ولا ينجذب.'
+  };
+  const scores = { q1: 0, q2: 0, q3: 0 };
+  function updateTotal() {
+    document.getElementById('totalScore').textContent =
+      `مجموع الدرجات: ${scores.q1 + scores.q2 + scores.q3} من 10`;
+  }
+
+  function checkMCQ(q) {
+    const sel = document.querySelector(`input[name="${q}"]:checked`);
+    const fb = document.getElementById('fb-' + q);
+    if (!sel) { fb.innerHTML = '<span class="bad">اختر إجابة أولاً.</span>'; return; }
+    const ok = sel.value === ANSWERS[q];
+    scores[q] = ok ? 2 : 0;
+    fb.innerHTML = (ok ? '<span class="ok">إجابة صحيحة (2 من 2).</span>' : '<span class="bad">إجابة غير صحيحة (0 من 2).</span>') +
+      `<div>${EXPLAIN[q]}</div>`;
+    updateTotal();
+  }
+
+  // الإجابة النموذجية: العلاقة عكسية، فكلما زادت المسافة قل عدد المشابك المنجذبة وضعفت القوة
+  function gradeEssay(raw) {
+    const t = normalizeArabic(raw);
+    let score = 0; const notes = [];
+    const dec = ['تقل', 'يقل', 'تنخفض', 'ينخفض', 'تضعف', 'يضعف', 'تتناقص', 'يتناقص'];
+    const inc = ['تزداد', 'تزيد', 'يزداد', 'يزيد', 'ابتعد', 'زادت', 'زياده المسافه'];
+    if (hasAny(t, dec) && hasAny(t, inc)) { score += 2; notes.push('صحيح: حددت أن قوة الجذب تقل مع زيادة المسافة.'); }
+    else if (hasAny(t, dec) || hasAny(t, inc)) { score += 1; notes.push('جزئياً: وضّح اتجاه العلاقة بين المسافة وقوة الجذب.'); }
+    else notes.push('غير مكتمل: حدد كيف تتغير قوة الجذب عندما تزداد المسافة.');
+
+    if (hasAny(t, ['مشبك', 'مشابك']) && hasAny(t, ['8', '٨', '5', '٥', '2', '٢', 'صفر', '0'])) { score += 2; notes.push('صحيح: استندت إلى عدد المشابك في نتائج التجربة.'); }
+    else notes.push('أضف دليلاً من الجدول، مثل عدد المشابك عند كل مسافة.');
+
+    if (hasAny(t, ['عكسيه', 'عكسي', 'كلما', 'تتناسب عكسيا', 'علاقه عكسيه'])) { score += 2; notes.push('صحيح: عبرت عن العلاقة بصياغة علمية.'); }
+    else notes.push('اختم الاستنتاج بصياغة علمية، مثل: العلاقة عكسية، فكلما زادت المسافة قلت قوة الجذب.');
+    return { score, notes };
+  }
+
+  document.querySelectorAll('[data-check]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const q = btn.dataset.check;
+      if (q === 'q3') {
+        const txt = document.getElementById('essay').value.trim();
+        const fb = document.getElementById('fb-q3');
+        if (txt.length < 10) { fb.innerHTML = '<span class="bad">اكتب استنتاجاً كاملاً قبل التصحيح.</span>'; return; }
+        const res = gradeEssay(txt);
+        scores.q3 = res.score;
+        fb.innerHTML = `<div>الدرجة: <strong>${res.score}</strong> من 6</div>` +
+          res.notes.map(n => `<div>• ${n}</div>`).join('') +
+          `<div><strong>الإجابة النموذجية:</strong> كلما زادت المسافة بين المغناطيس ومشابك الورق قل عدد المشابك المنجذبة، أي أن قوة الجذب المغناطيسي تقل بزيادة المسافة، والعلاقة بينهما عكسية. فعند المسافة 1 سم انجذبت 8 مشابك، وعند 7 سم لم تنجذب أي مشبكة.</div>`;
+        updateTotal();
+      } else checkMCQ(q);
+    });
+  });
+</script>
+<script src="config.js"></script><script src="shared.js"></script></body>
+</html>

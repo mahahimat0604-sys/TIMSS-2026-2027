@@ -1,0 +1,1 @@
+window.TIMSS_ENDPOINT='https://script.google.com/macros/s/AKfycbwvO1X0gITznySchHyR1Db8adaeBHK-polwWrag-6JYUCaYoBLt01vwDdIfF03suB4Pog/exec';
